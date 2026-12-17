@@ -1,4 +1,5 @@
 import pytest
+from datetime import UTC, datetime
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
@@ -7,6 +8,7 @@ from app.api.routes.research import to_response
 from app.core.config import Settings
 from app.db.base import Base
 from app.db.models import EvidenceRecord, ResearchRunSource, Source
+from app.research.article_fetcher import ArticleFetchResult
 from app.research.providers import SearchProviderError
 from app.research.schemas import ResearchRequest, SourceResult
 from app.research.service import execute_research
@@ -60,7 +62,11 @@ def run_research(db: Session, provider: FakeProvider):
             objective="recent product launches and expansion signals",
         ),
         provider,
-        Settings(serper_api_key="test", research_max_queries=4),
+        Settings(
+            serper_api_key="test",
+            research_max_queries=4,
+            research_article_fetch_enabled=False,
+        ),
     )
 
 
@@ -182,6 +188,71 @@ def test_run_response_uses_run_specific_source_snapshot(db_session: Session) -> 
     assert response["sources"][0]["query"] == run.sources[0].query
     assert response["sources"][0]["url"] == run.sources[0].url
     assert response["evidence"][0]["evidence_text"] == response["sources"][0]["snippet"]
+
+
+def test_article_extraction_is_saved_as_separate_evidence(db_session: Session, monkeypatch) -> None:
+    from app.research import service
+
+    article = "The company announced a major expansion. " * 12
+    fetched_at = datetime.now(UTC)
+    monkeypatch.setattr(
+        service,
+        "fetch_article",
+        lambda *args, **kwargs: ArticleFetchResult(
+            "extracted", article, "trafilatura", fetched_at
+        ),
+    )
+    request = ResearchRequest(
+        company_name="Example Inc",
+        domain="example.com",
+        objective="recent product launches and expansion signals",
+    )
+    run = execute_research(
+        db_session,
+        request,
+        FakeProvider(),
+        Settings(serper_api_key="test", research_max_queries=4),
+    )
+
+    assert run.status == "completed"
+    assert len(run.evidence) == 2
+    article_evidence = next(item for item in run.evidence if item.evidence_type == "article_text")
+    assert article_evidence.evidence_text == article
+    assert article_evidence.extraction_method == "trafilatura"
+    assert run.sources[0].article_text == article
+    assert run.sources[0].extraction_status == "extracted"
+    assert run.sources[0].fetched_at == fetched_at
+    response = to_response(run)
+    assert response["sources"][0]["extraction_status"] == "extracted"
+
+
+def test_article_fetch_failure_does_not_fail_research_run(
+    db_session: Session, monkeypatch
+) -> None:
+    from app.research import service
+
+    monkeypatch.setattr(
+        service,
+        "fetch_article",
+        lambda *args, **kwargs: ArticleFetchResult(
+            "failed", None, None, datetime.now(UTC), "fetch_error"
+        ),
+    )
+    run = execute_research(
+        db_session,
+        ResearchRequest(
+            company_name="Example Inc",
+            domain="example.com",
+            objective="recent product launches and expansion signals",
+        ),
+        FakeProvider(),
+        Settings(serper_api_key="test", research_max_queries=4),
+    )
+
+    assert run.status == "completed"
+    assert run.sources[0].extraction_status == "failed"
+    assert len(run.evidence) == 1
+    assert run.evidence[0].evidence_type == "search_snippet"
 
 
 def test_provider_failure_marks_run_failed_and_rolls_back_partial_data(
