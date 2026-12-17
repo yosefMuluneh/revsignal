@@ -132,3 +132,79 @@ def test_ignores_unicode_ellipsis_even_before_closing_quote() -> None:
     text = "Microsoft and Mistral expand their strategic partnership for enterprises…”"
 
     assert extract_signals(text, "search_snippet") == []
+
+def test_ignores_release_notes_instructions_and_navigation_text() -> None:
+    text = (
+        "Try this: Open the Microsoft 365 admin center and locate your ServiceNow connector. "
+        "Read more on the proven business value of the partnership on the company blog. "
+        "Why: Organizations often need to update URL settings after deployment."
+    )
+
+    assert extract_signals(text, "article_text") == []
+
+
+def test_ignores_generic_corporate_boilerplate_and_promotional_copy() -> None:
+    text = (
+        "About 3M 3M is focused on transforming industries around the world. "
+        "Our multi-disciplinary team is working to solve tough customer problems."
+    )
+
+    assert extract_signals(text, "article_text") == []
+
+
+def test_classifies_extended_partnership_as_partnership_not_investment() -> None:
+    text = (
+        "Databricks and Microsoft announced an expansion of their decade-long "
+        "strategic partnership, extending into the 2030s."
+    )
+
+    signals = extract_signals(text, "article_text")
+
+    assert len(signals) == 1
+    assert signals[0].category == "partnership"
+    assert signals[0].polarity == "positive"
+
+
+def test_classifies_customer_infrastructure_adoption_as_customer_win() -> None:
+    text = (
+        "Microsoft will deploy 3M's proprietary optical technology in Azure data centers."
+    )
+
+    signals = extract_signals(text, "article_text")
+
+    assert len(signals) == 1
+    assert signals[0].category == "customer_win"
+
+
+def test_does_not_treat_newly_launched_business_unit_as_product_launch() -> None:
+    text = (
+        "A specific example involves the newly launched Microsoft Frontier Company "
+        "deploying engineers to help 3M automate customer orders."
+    )
+
+    assert extract_signals(text, "article_text") == []
+
+
+def test_classifies_power_agreement_as_partnership_with_neutral_polarity() -> None:
+    text = (
+        "Chevron signs 20-year power agreement with Microsoft for West Texas data center."
+    )
+
+    signals = extract_signals(text, "search_snippet")
+
+    assert len(signals) == 1
+    assert signals[0].category == "partnership"
+    assert signals[0].polarity == "neutral"
+
+
+def test_clarity_access_expansion_is_not_mislabeled_as_product_launch() -> None:
+    text = (
+        "Microsoft Clarity launched AI Visibility to select customers and is now "
+        "expanding access."
+    )
+
+    signals = extract_signals(text, "article_text")
+
+    assert len(signals) == 1
+    assert signals[0].category == "expansion"
+
