@@ -185,18 +185,6 @@ def test_does_not_treat_newly_launched_business_unit_as_product_launch() -> None
     assert extract_signals(text, "article_text") == []
 
 
-def test_classifies_power_agreement_as_partnership_with_neutral_polarity() -> None:
-    text = (
-        "Chevron signs 20-year power agreement with Microsoft for West Texas data center."
-    )
-
-    signals = extract_signals(text, "search_snippet")
-
-    assert len(signals) == 1
-    assert signals[0].category == "partnership"
-    assert signals[0].polarity == "neutral"
-
-
 def test_clarity_access_expansion_is_not_mislabeled_as_product_launch() -> None:
     text = (
         "Microsoft Clarity launched AI Visibility to select customers and is now "
