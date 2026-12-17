@@ -180,6 +180,7 @@ def test_run_response_uses_run_specific_source_snapshot(db_session: Session) -> 
     assert response["sources"][0]["snippet"] == run.sources[0].snippet
     assert response["sources"][0]["retrieved_at"] == run.sources[0].retrieved_at
     assert response["sources"][0]["query"] == run.sources[0].query
+    assert response["sources"][0]["url"] == run.sources[0].url
     assert response["evidence"][0]["evidence_text"] == response["sources"][0]["snippet"]
 
 
