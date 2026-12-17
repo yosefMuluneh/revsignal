@@ -44,7 +44,8 @@ _CATEGORY_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
         "customer_win",
         re.compile(
             r"\b(customer|client)\b.{0,100}\b(selected|selects|"
-            r"signs?|awarded|contracted|adopt(?:s|ed|ing)?|deploy(?:s|ed|ing)?)\b|"\n            r"\bwill deploy\b|"
+            r"signs?|awarded|contracted|adopt(?:s|ed|ing)?|deploy(?:s|ed|ing)?)\b|"
+            r"\bwill deploy\b|"
             r"\b(selected|awarded)\s+(?:by|as)\s+(?:a\s+)?customer\b|"
             r"\b(?:signs?|signed)\s+(?:a\s+)?(?:multi.year\s+)?"
             r"(?:customer\s+)?contract\b",
