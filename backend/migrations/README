@@ -1,0 +1,9 @@
+RevSignal database migrations.
+
+Create a migration after defining SQLAlchemy models:
+    alembic revision --autogenerate -m "describe schema change"
+
+Apply migrations:
+    alembic upgrade head
+
+The foundation currently has no application tables.
