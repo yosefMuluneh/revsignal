@@ -14,6 +14,11 @@ router = APIRouter(prefix="/api/v1/research-runs", tags=["research"])
 
 def to_response(run: ResearchRun) -> dict:
     ordered_links = sorted(run.sources, key=lambda link: link.relevance_score, reverse=True)
+    ordered_signals = sorted(
+        run.signals,
+        key=lambda signal: (signal.confidence, signal.created_at or signal.id),
+        reverse=True,
+    )
     return {
         "id": run.id,
         "company_name": run.company_name,
@@ -59,6 +64,23 @@ def to_response(run: ResearchRun) -> dict:
             }
             for item in run.evidence
         ],
+        "signals": [
+            {
+                "id": item.id,
+                "source_id": item.source_id,
+                "evidence_id": item.evidence_id,
+                "category": item.category,
+                "polarity": item.polarity,
+                "claim_text": item.claim_text,
+                "evidence_quote": item.evidence_quote,
+                "evidence_start": item.evidence_start,
+                "evidence_end": item.evidence_end,
+                "confidence": item.confidence,
+                "source_authority": item.source_authority,
+                "extraction_method": item.extraction_method,
+            }
+            for item in ordered_signals
+        ],
     }
 
 
@@ -77,6 +99,7 @@ def get_research_run(run_id: str, db: Session = Depends(get_db)) -> dict:
         .options(
             selectinload(ResearchRun.sources).selectinload(ResearchRunSource.source),
             selectinload(ResearchRun.evidence),
+            selectinload(ResearchRun.signals),
         )
     )
     if run is None:
