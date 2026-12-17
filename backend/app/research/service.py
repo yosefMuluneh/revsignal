@@ -61,19 +61,21 @@ def execute_research(
                 db.add(source)
                 db.flush()
 
-            link = ResearchRunSource(
-                run_id=run.id,
-                source_id=source.id,
-                query=query,
-                position=position,
-                title=result.title,
-                snippet=result.snippet,
-                published_at=result.published_at,
-                provider=provider.name,
-                retrieved_at=retrieved_at,
-                relevance_score=score,
+            db.add(
+                ResearchRunSource(
+                    run_id=run.id,
+                    source_id=source.id,
+                    query=query,
+                    position=position,
+                    url=original_url,
+                    title=result.title,
+                    snippet=result.snippet,
+                    published_at=result.published_at,
+                    provider=provider.name,
+                    retrieved_at=retrieved_at,
+                    relevance_score=score,
+                )
             )
-            db.add(link)
             if result.snippet:
                 db.add(
                     EvidenceRecord(

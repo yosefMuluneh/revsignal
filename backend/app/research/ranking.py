@@ -1,5 +1,6 @@
 import re
 from datetime import date, datetime, timedelta
+from urllib.parse import urlsplit
 
 from app.research.queries import requests_recent_information
 from app.research.schemas import SourceResult
@@ -15,7 +16,7 @@ _STOP_WORDS = {
 _SIGNAL_TERMS = {
     "acquire", "acquisition", "agreement", "announce", "announced", "announcement",
     "availability", "available", "build", "contract", "deploy", "deployment",
-    "expand", "expanded", "expansion", "facility", "growth", " invest", "investment",
+    "expand", "expanded", "expansion", "facility", "growth", "invest", "investment",
     "launch", "launched", "launching", "market", "opens", "opening", "partnership",
     "partnered", "partners", "release", "released", "rollout", "unveil", "unveiled",
 }
@@ -24,14 +25,6 @@ _NOISE_TERMS = {
     "question", "questions", "support", "troubleshooting",
 }
 _LOW_VALUE_HOSTS = {"facebook.com", "x.com", "twitter.com", "reddit.com"}
-_MONTHS = {
-    name.lower(): index
-    for index, name in enumerate(
-        ("January", "February", "March", "April", "May", "June", "July",
-         "August", "September", "October", "November", "December"),
-        start=1,
-    )
-}
 
 
 def parse_published_date(value: str | None, today: date) -> date | None:
@@ -45,9 +38,8 @@ def parse_published_date(value: str | None, today: date) -> date | None:
         days = amount * {"day": 1, "week": 7, "month": 30}[unit]
         return today - timedelta(days=days)
 
-    iso_candidate = normalized.replace("Z", "+00:00")
     try:
-        return datetime.fromisoformat(iso_candidate).date()
+        return datetime.fromisoformat(normalized.replace("Z", "+00:00")).date()
     except ValueError:
         pass
 
@@ -79,11 +71,9 @@ def score_search_result(
     reference_date = today or date.today()
     title = result.title or ""
     snippet = result.snippet or ""
-    url = str(result.url)
+    parsed_url = urlsplit(str(result.url))
+    host = parsed_url.hostname.lower().removeprefix("www.") if parsed_url.hostname else ""
     combined = f"{title} {snippet}".lower()
-    path = url.lower().split("?", 1)[0]
-    host = path.split("/", 3)[2] if "://" in path else ""
-    host = host.removeprefix("www.")
     title_tokens = _tokens(title)
     snippet_tokens = _tokens(snippet)
     company_tokens = _tokens(company_name)
@@ -95,7 +85,7 @@ def score_search_result(
         return None
     if host in {"support.microsoft.com", "answers.microsoft.com"}:
         return None
-    if "/answers/" in path or "/questions/" in path or "/support/" in path:
+    if any(part in parsed_url.path.lower() for part in ("/answers/", "/questions/", "/support/")):
         return None
 
     if requests_recent_information(objective):
@@ -103,19 +93,20 @@ def score_search_result(
         if published_date and published_date < reference_date - timedelta(days=365):
             return None
 
+    content_tokens = title_tokens | snippet_tokens
     score = 0.0
     score += 3.0 * len(objective_tokens & title_tokens)
     score += 1.0 * len(objective_tokens & snippet_tokens)
     score += 2.5 * len(signal_tokens & title_tokens)
     score += 1.0 * len(signal_tokens & snippet_tokens)
-    if company_tokens & (title_tokens | snippet_tokens):
+    if company_tokens & content_tokens:
         score += 2.0
     if host in _LOW_VALUE_HOSTS:
         score -= 2.0
-    if not path.split("/", 3)[-1] and not (signal_tokens & (title_tokens | snippet_tokens)):
+    if not parsed_url.path.strip("/") and not (signal_tokens & content_tokens):
         score -= 5.0
     if not result.published_at:
         score -= 0.5
-    if noise_tokens & (title_tokens | snippet_tokens):
+    if noise_tokens & content_tokens:
         score -= 3.0
     return score if score >= 1.0 else None
