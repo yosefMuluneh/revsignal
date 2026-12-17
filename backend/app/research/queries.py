@@ -1,10 +1,10 @@
-from datetime import UTC, date, datetime, timedelta
-from re import IGNORECASE, compile
+import datetime as dt
+import re
 
 
-_RECENCY_PATTERN = compile(
+_RECENCY_PATTERN = re.compile(
     r"\b(recent|latest|current|last\s+(?:12\s+months|year)|this\s+year)\b",
-    IGNORECASE,
+    re.IGNORECASE,
 )
 
 
@@ -13,13 +13,13 @@ def build_research_queries(
     domain: str | None,
     objective: str,
     limit: int = 4,
-    today: date | None = None,
+    today: dt.date | None = None,
 ) -> list[str]:
     company = f'"{company_name}"'
     objective_query = objective.strip()
     if _RECENCY_PATTERN.search(objective_query):
-        reference_date = today or datetime.now(UTC).date()
-        date_floor = reference_date - timedelta(days=365)
+        reference_date = today or dt.datetime.now(dt.UTC).date()
+        date_floor = reference_date - dt.timedelta(days=365)
         objective_query = f"{objective_query} after:{date_floor.isoformat()}"
 
     candidates = []
