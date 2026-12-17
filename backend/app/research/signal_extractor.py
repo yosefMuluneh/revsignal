@@ -84,7 +84,8 @@ _NEGATIVE_PATTERN = re.compile(
     re.I,
 )
 _POSITIVE_PATTERN = re.compile(
-    r"\b(launch(?:ed|es)?|expand(?:ed|s)?|growth|grew|increase(?:d|s)?|"
+    r"\b(launch(?:ed|es)?|generally available|made available|unveil(?:ed|s)?|"
+    r"release(?:d|s)?|expand(?:ed|s)?|growth|grew|increase(?:d|s)?|"
     r"invest(?:ed|s|ment)?|sign(?:ed|s)?|partner(?:ed|s)?|"
     r"deploy(?:ed|s)?|open(?:ed|s)?|record revenue|beat expectations)\b",
     re.I,
