@@ -34,7 +34,7 @@ _CATEGORY_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
             r"\b(?:announc(?:e|ed|es|ing)|extend(?:s|ed|ing)?|"
             r"renew(?:s|ed|ing)?|expand(?:s|ed|ing)?)\b.{0,100}"
             r"\b(?:strategic\s+)?partnership\b|"
-            r"\b(joint venture|multi.year agreement)\b",
+            r"\b(joint venture|multi.year agreement)\b|"\n            r"\bpartnership\s+(?:extends?|expands?)\b",
             re.I,
         ),
     ),
@@ -236,6 +236,14 @@ def extract_signals(
             prefix = sentence[: truncated.start()].rstrip(" ,;:-")
             prefix = re.split(
                 r"\s+(?:including|such as|for example|among others)\b",
+                prefix,
+                maxsplit=1,
+                flags=re.I,
+            )[0].rstrip(" ,;:-")
+            # A trailing preview clause can be incomplete even when the
+            # preceding launch clause is complete. Preserve only that clause.
+            prefix = re.split(
+                r",\s*(?:expanding|including|enabling|bringing|providing)\b",
                 prefix,
                 maxsplit=1,
                 flags=re.I,
