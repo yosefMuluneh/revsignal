@@ -164,6 +164,38 @@ def test_external_customer_partnership_announcement_remains_eligible() -> None:
     )
 
 
+def test_monthly_partner_announcement_indexes_are_rejected() -> None:
+    monthly_index = make_result(
+        "https://learn.microsoft.com/en-us/partner-center/announcements/2026-november",
+        "November 2026 announcements - Partner Center",
+        "November 2026 announcements for Microsoft Partner Center including new "
+        "capabilities, promotions, offers, markets, or changes to existing offers.",
+    )
+    assert (
+        score_search_result(
+            monthly_index, "Microsoft", "recent product launches and expansion signals",
+            date(2026, 12, 17), company_domain="microsoft.com",
+        )
+        is None
+    )
+
+
+def test_event_roundups_and_partner_benefit_pages_are_rejected() -> None:
+    ignite_roundup = make_result(
+        "https://partner.microsoft.com/en-nl/blog/article/ignite-2026-benefits-blog",
+        "Turn Microsoft Ignite announcements into your next growth opportunity",
+        "Explore new benefits, designations, specializations, and incentives announced "
+        "at Microsoft Ignite to build capability, differentiate, and grow.",
+    )
+    assert (
+        score_search_result(
+            ignite_roundup, "Microsoft", "recent product launches and expansion signals",
+            date(2026, 12, 17), company_domain="microsoft.com",
+        )
+        is None
+    )
+
+
 def test_event_recap_is_penalized_and_snippet_is_required() -> None:
     recap = make_result(
         "https://developer.microsoft.com/blog/build-recap",
