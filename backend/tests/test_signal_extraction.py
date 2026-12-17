@@ -292,3 +292,31 @@ def test_ignores_vague_retrospective_investment_statement() -> None:
     )
 
     assert extract_signals(text, "article_text") == []
+
+
+def test_extracts_complete_advisor_assistant_launch_before_truncated_preview() -> None:
+    text = (
+        "Manulife launches new Advisor AI Assistant, expanding AI-enabled ..."
+    )
+
+    signals = extract_signals(text, "search_snippet")
+
+    assert len(signals) == 1
+    assert signals[0].category == "product_launch"
+    assert signals[0].claim_text == "Manulife launches new Advisor AI Assistant"
+    assert text[signals[0].evidence_start : signals[0].evidence_end] == (
+        signals[0].evidence_quote
+    )
+
+
+def test_recognizes_partnership_extending_company_strategy_as_partnership_signal() -> None:
+    text = (
+        "This partnership extends Microsoft's Sovereign Cloud approach by "
+        "combining Mistral's frontier models with Microsoft's security."
+    )
+
+    signals = extract_signals(text, "search_snippet")
+
+    assert len(signals) == 1
+    assert signals[0].category == "partnership"
+    assert signals[0].polarity == "positive"
