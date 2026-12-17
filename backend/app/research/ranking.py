@@ -152,6 +152,8 @@ def score_search_result(
         return None
     if any(part in path for part in ("/answers/", "/questions/", "/support/")):
         return None
+    if "/news/live/" in path or "/live-blog/" in path:
+        return None
     if _is_low_value_page(title, snippet, path):
         return None
 
@@ -171,10 +173,14 @@ def score_search_result(
     score += 3.0 * title_signal_count
     score += 1.5 * snippet_signal_count
 
-    if company_tokens & content_tokens:
+    company_mentioned = bool(company_tokens & content_tokens)
+    company_owned = _is_company_host(host, company_domain)
+    # A third-party page must explicitly mention the target company in its
+    # title or snippet; topical overlap alone is not account-level evidence.
+    if not company_mentioned and not company_owned:
+        return None
+    if company_mentioned:
         score += 2.0
-    elif not _is_company_host(host, company_domain):
-        score -= 3.0
 
     if _is_company_host(host, company_domain):
         score += 2.5
