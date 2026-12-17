@@ -1,5 +1,4 @@
 from datetime import date, datetime, timedelta
-from urllib.parse import urlsplit
 
 from app.research.queries import requests_recent_information
 from app.research.schemas import SourceResult
@@ -79,8 +78,10 @@ def score_search_result(
     reference_date = today or date.today()
     title = result.title or ""
     snippet = result.snippet or ""
-    parsed_url = urlsplit(str(result.url))
-    host = parsed_url.hostname.lower().removeprefix("www.") if parsed_url.hostname else ""
+    result_url = str(result.url)
+    host_and_path = result_url.split("://", 1)[-1]
+    host = host_and_path.split("/", 1)[0].split(":", 1)[0].lower().removeprefix("www.")
+    path = "/" + host_and_path.split("/", 1)[1] if "/" in host_and_path else ""
     combined = f"{title} {snippet}".lower()
     title_tokens = _tokens(title)
     snippet_tokens = _tokens(snippet)
@@ -93,7 +94,7 @@ def score_search_result(
         return None
     if host in {"support.microsoft.com", "answers.microsoft.com"}:
         return None
-    if any(part in parsed_url.path.lower() for part in ("/answers/", "/questions/", "/support/")):
+    if any(part in path.lower() for part in ("/answers/", "/questions/", "/support/")):
         return None
 
     if requests_recent_information(objective):
@@ -111,7 +112,7 @@ def score_search_result(
         score += 2.0
     if host in _LOW_VALUE_HOSTS:
         score -= 2.0
-    if not parsed_url.path.strip("/") and not (signal_tokens & content_tokens):
+    if not path.strip("/") and not (signal_tokens & content_tokens):
         score -= 5.0
     if not result.published_at:
         score -= 0.5
