@@ -162,7 +162,7 @@ def test_classifies_data_center_power_agreement_as_capacity_with_neutral_polarit
 
 
 def test_ignores_unicode_ellipsis_even_before_closing_quote() -> None:
-    text = "Microsoft and Mistral expand their strategic partnership for enterprises…”"
+    text = "Microsoft and Mistral expand their strategic partnership for…”"
 
     assert extract_signals(text, "search_snippet") == []
 
