@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     research_max_queries: int = 4
     research_article_fetch_enabled: bool = True
     research_article_fetch_timeout_seconds: float = 8.0
+    research_article_max_sources: int = 6
     research_article_max_response_bytes: int = 1_500_000
     research_article_max_redirects: int = 3
     model_config = SettingsConfigDict(env_file="../.env", env_file_encoding="utf-8", extra="ignore")
