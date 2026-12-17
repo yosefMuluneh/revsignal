@@ -91,6 +91,7 @@ _POSITIVE_PATTERN = re.compile(
     re.I,
 )
 _SENTENCE_PATTERN = re.compile(r"[^.!?]+(?:[.!?]+(?=\s|$)|$)")
+_TRUNCATED_END_PATTERN = re.compile(r"(?:\.{3,}|…|\[\.\.\.\])\s*$")
 
 
 def classify_source_authority(
