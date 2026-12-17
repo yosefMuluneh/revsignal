@@ -53,7 +53,7 @@ _CATEGORY_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     (
         "expansion",
         re.compile(
-            r"\b(expan(?:d|ds|ded|ding|sion)|open(?:ed|s|ing)?|"
+            r"\b(expand(?:s|ed|ing)?|expansion|open(?:ed|s|ing)?|"
             r"enter(?:ed|s|ing)? (?:the )?(?:market|country|region)|"
             r"new facility|new site|scale(?:d|s|ing) up)\b",
             re.I,
@@ -78,7 +78,7 @@ _CATEGORY_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
 )
 
 _NEGATIVE_PATTERN = re.compile(
-    r"\b(delayed?|slowed?|stall(?:ed|s)?|declin(?:e|ed|es)|cut(?:s)?|"
+    r"\b(delay(?:ed|s)?|slow(?:ed|s)?|stall(?:ed|s)?|declin(?:e|ed|es)|cut(?:s)?|"
     r"halt(?:ed|s)?|cancel(?:led|ed|s)?|miss(?:ed|es)?|"
     r"weak(?:er|ness)?|not rushing|limited adoption|reduced)\b",
     re.I,
