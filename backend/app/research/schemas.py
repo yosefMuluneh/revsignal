@@ -49,6 +49,7 @@ class SourceResponse(BaseModel):
     relevance_score: float
     extraction_status: str | None = None
     extraction_method: str | None = None
+    extraction_error_code: str | None = None
     fetched_at: datetime | None = None
 
 
