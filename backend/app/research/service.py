@@ -4,13 +4,48 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.config import Settings
-from app.db.models import EvidenceRecord, ResearchRun, ResearchRunSource, Source
+from app.db.models import EvidenceRecord, ResearchRun, ResearchRunSource, SignalRecord, Source
 from app.research.article_fetcher import ArticleFetchResult, fetch_article
 from app.research.normalization import canonicalize_url, extract_domain
 from app.research.providers import SearchProvider, SearchProviderError
 from app.research.queries import build_research_queries
 from app.research.ranking import score_search_result
 from app.research.schemas import ResearchRequest, SourceResult
+from app.research.signal_extractor import classify_source_authority, extract_signals
+
+
+def _extract_run_signals(db: Session, run: ResearchRun) -> None:
+    evidence_records = db.scalars(
+        select(EvidenceRecord)
+        .where(EvidenceRecord.run_id == run.id)
+        .order_by(EvidenceRecord.evidence_type.desc(), EvidenceRecord.created_at.asc())
+    ).all()
+    seen_claims: set[tuple[str, str]] = set()
+
+    for evidence in evidence_records:
+        authority = classify_source_authority(run.domain, evidence.source.domain)
+        for extracted in extract_signals(evidence.evidence_text, evidence.evidence_type):
+            dedupe_identity = (evidence.source_id, extracted.dedupe_key)
+            if dedupe_identity in seen_claims:
+                continue
+            seen_claims.add(dedupe_identity)
+            db.add(
+                SignalRecord(
+                    run_id=run.id,
+                    source_id=evidence.source_id,
+                    evidence_id=evidence.id,
+                    category=extracted.category,
+                    polarity=extracted.polarity,
+                    claim_text=extracted.claim_text,
+                    evidence_quote=extracted.evidence_quote,
+                    evidence_start=extracted.evidence_start,
+                    evidence_end=extracted.evidence_end,
+                    confidence=extracted.confidence,
+                    source_authority=authority,
+                    extraction_method="rule_based_v1",
+                    dedupe_key=extracted.dedupe_key,
+                )
+            )
 
 
 def execute_research(
@@ -132,6 +167,8 @@ def execute_research(
             elif settings.research_article_fetch_enabled:
                 link.extraction_status = "skipped_limit"
 
+        db.flush()
+        _extract_run_signals(db, run)
         run.status = "completed" if candidates else "no_results"
         run.completed_at = datetime.now(UTC)
         db.commit()
@@ -155,6 +192,7 @@ def execute_research(
         .where(ResearchRun.id == run.id)
         .options(
             selectinload(ResearchRun.sources).selectinload(ResearchRunSource.source),
-            selectinload(ResearchRun.evidence),
+            selectinload(ResearchRun.evidence).selectinload(EvidenceRecord.source),
+            selectinload(ResearchRun.signals),
         )
     )
