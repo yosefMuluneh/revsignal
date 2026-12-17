@@ -13,6 +13,7 @@ router = APIRouter(prefix="/api/v1/research-runs", tags=["research"])
 
 
 def to_response(run: ResearchRun) -> dict:
+    ordered_links = sorted(run.sources, key=lambda link: link.relevance_score, reverse=True)
     return {
         "id": run.id,
         "company_name": run.company_name,
@@ -27,14 +28,21 @@ def to_response(run: ResearchRun) -> dict:
                 "id": link.source.id,
                 "url": link.source.url,
                 "canonical_url": link.source.canonical_url,
-                "title": link.source.title,
-                "snippet": link.source.snippet,
+                "title": link.title if link.title is not None else link.source.title,
+                "snippet": link.snippet if link.snippet is not None else link.source.snippet,
                 "domain": link.source.domain,
-                "published_at": link.source.published_at,
-                "retrieved_at": link.source.retrieved_at,
-                "provider": link.source.provider,
+                "published_at": (
+                    link.published_at
+                    if link.published_at is not None
+                    else link.source.published_at
+                ),
+                "retrieved_at": link.retrieved_at,
+                "provider": link.provider or link.source.provider,
+                "query": link.query,
+                "position": link.position,
+                "relevance_score": link.relevance_score,
             }
-            for link in run.sources
+            for link in ordered_links
         ],
         "evidence": [
             {
@@ -43,6 +51,7 @@ def to_response(run: ResearchRun) -> dict:
                 "evidence_type": item.evidence_type,
                 "extraction_method": item.extraction_method,
                 "source_id": item.source_id,
+                "query": item.query,
             }
             for item in run.evidence
         ],

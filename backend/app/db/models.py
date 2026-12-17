@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import JSON, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, func
+from sqlalchemy import JSON, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -57,6 +57,14 @@ class ResearchRunSource(Base):
     )
     query: Mapped[str] = mapped_column(Text, nullable=False)
     position: Mapped[int | None] = mapped_column(Integer)
+    title: Mapped[str | None] = mapped_column(Text)
+    snippet: Mapped[str | None] = mapped_column(Text)
+    published_at: Mapped[str | None] = mapped_column(String(100))
+    provider: Mapped[str | None] = mapped_column(String(50))
+    retrieved_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    relevance_score: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
     run: Mapped[ResearchRun] = relationship(back_populates="sources")
     source: Mapped[Source] = relationship(back_populates="runs")
 
@@ -71,6 +79,7 @@ class EvidenceRecord(Base):
         ForeignKey("sources.id", ondelete="CASCADE"), nullable=False, index=True
     )
     evidence_text: Mapped[str] = mapped_column(Text, nullable=False)
+    query: Mapped[str | None] = mapped_column(Text)
     evidence_type: Mapped[str] = mapped_column(String(40), nullable=False, default="search_snippet")
     extraction_method: Mapped[str] = mapped_column(
         String(40), nullable=False, default="provider_snippet"

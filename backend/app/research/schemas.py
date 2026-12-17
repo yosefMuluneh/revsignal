@@ -24,6 +24,7 @@ class EvidenceResponse(BaseModel):
     evidence_type: str
     extraction_method: str
     source_id: str
+    query: str | None = None
 
 
 class SourceResponse(BaseModel):
@@ -36,6 +37,9 @@ class SourceResponse(BaseModel):
     published_at: str | None
     retrieved_at: datetime
     provider: str
+    query: str
+    position: int | None
+    relevance_score: float
 
 
 class ResearchRunResponse(BaseModel):
@@ -47,5 +51,5 @@ class ResearchRunResponse(BaseModel):
     error_message: str | None
     started_at: datetime
     completed_at: datetime | None
-    sources: list[SourceResponse] = []
-    evidence: list[EvidenceResponse] = []
+    sources: list[SourceResponse] = Field(default_factory=list)
+    evidence: list[EvidenceResponse] = Field(default_factory=list)
