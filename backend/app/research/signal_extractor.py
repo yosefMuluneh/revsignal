@@ -232,7 +232,15 @@ def extract_signals(
                 prefix,
                 flags=re.I,
             ).rstrip(" ,;:-")
-            if len(prefix) < 35 or not _EVENT_ACTION.search(prefix):
+            if (
+                len(prefix) < 35
+                or not _EVENT_ACTION.search(prefix)
+                or re.search(
+                    r"\\b(?:and|or|with|of|for|by|in|to|the|a|an|its|their|cloud-to-edge)$",
+                    prefix,
+                    re.I,
+                )
+            ):
                 continue
             sentence = prefix
             end = match.start() + leading + len(sentence)
