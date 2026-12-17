@@ -107,3 +107,82 @@ def test_unknown_publication_date_is_retained_with_lower_confidence() -> None:
     assert dated_score is not None
     assert undated_score is not None
     assert dated_score > undated_score
+
+
+
+def test_social_media_results_are_excluded_even_when_they_mention_a_launch() -> None:
+    social = make_result(
+        "https://www.linkedin.com/posts/example_microsoft-launch",
+        "Microsoft announces major product launch",
+        "Microsoft launched a new enterprise product.",
+    )
+    assert (
+        score_search_result(
+            social, "Microsoft", "recent product launches", date(2026, 12, 17),
+            company_domain="microsoft.com",
+        )
+        is None
+    )
+
+
+def test_official_company_sources_receive_authority_bonus() -> None:
+    official = make_result(
+        "https://blogs.microsoft.com/2026/11/01/azure-expansion",
+        "Microsoft announces Azure expansion",
+        "Microsoft will expand Azure infrastructure with new capacity.",
+    )
+    external = make_result(
+        "https://news.example.org/microsoft-azure-expansion",
+        "Microsoft announces Azure expansion",
+        "Microsoft will expand Azure infrastructure with new capacity.",
+    )
+    official_score = score_search_result(
+        official, "Microsoft", "recent expansion", date(2026, 12, 17),
+        company_domain="microsoft.com",
+    )
+    external_score = score_search_result(
+        external, "Microsoft", "recent expansion", date(2026, 12, 17),
+        company_domain="microsoft.com",
+    )
+    assert official_score is not None
+    assert external_score is not None
+    assert official_score > external_score
+
+
+def test_external_customer_partnership_announcement_remains_eligible() -> None:
+    customer = make_result(
+        "https://investors.example.org/press/microsoft-partnership",
+        "Example Corp and Microsoft announce strategic partnership",
+        "The agreement will deploy Microsoft's cloud infrastructure across the business.",
+    )
+    assert (
+        score_search_result(
+            customer, "Microsoft", "recent partnerships", date(2026, 12, 17),
+            company_domain="microsoft.com",
+        )
+        is not None
+    )
+
+
+def test_event_recap_is_penalized_and_snippet_is_required() -> None:
+    recap = make_result(
+        "https://developer.microsoft.com/blog/build-recap",
+        "Microsoft Build 2026 recap: launches and top sessions",
+        "Catch up on Microsoft's event recap and top sessions.",
+    )
+    no_snippet = make_result(
+        "https://news.example.org/microsoft-launch",
+        "Microsoft announces product launch",
+        "",
+    )
+    recap_score = score_search_result(
+        recap, "Microsoft", "recent product launches", date(2026, 12, 17),
+        company_domain="microsoft.com",
+    )
+    assert recap_score is None
+    assert (
+        score_search_result(
+            no_snippet, "Microsoft", "recent product launches", date(2026, 12, 17)
+        )
+        is None
+    )
