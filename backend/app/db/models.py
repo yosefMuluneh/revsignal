@@ -57,6 +57,7 @@ class ResearchRunSource(Base):
     )
     query: Mapped[str] = mapped_column(Text, nullable=False)
     position: Mapped[int | None] = mapped_column(Integer)
+    url: Mapped[str | None] = mapped_column(Text)
     title: Mapped[str | None] = mapped_column(Text)
     snippet: Mapped[str | None] = mapped_column(Text)
     published_at: Mapped[str | None] = mapped_column(String(100))

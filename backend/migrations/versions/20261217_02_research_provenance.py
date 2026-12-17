@@ -10,6 +10,7 @@ depends_on = None
 
 
 def upgrade() -> None:
+    op.add_column("research_run_sources", sa.Column("url", sa.Text(), nullable=True))
     op.add_column("research_run_sources", sa.Column("title", sa.Text(), nullable=True))
     op.add_column("research_run_sources", sa.Column("snippet", sa.Text(), nullable=True))
     op.add_column("research_run_sources", sa.Column("published_at", sa.String(100), nullable=True))
@@ -38,3 +39,4 @@ def downgrade() -> None:
     op.drop_column("research_run_sources", "published_at")
     op.drop_column("research_run_sources", "snippet")
     op.drop_column("research_run_sources", "title")
+    op.drop_column("research_run_sources", "url")

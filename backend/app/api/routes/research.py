@@ -26,7 +26,7 @@ def to_response(run: ResearchRun) -> dict:
         "sources": [
             {
                 "id": link.source.id,
-                "url": link.source.url,
+                "url": link.url or link.source.url,
                 "canonical_url": link.source.canonical_url,
                 "title": link.title if link.title is not None else link.source.title,
                 "snippet": link.snippet if link.snippet is not None else link.source.snippet,
