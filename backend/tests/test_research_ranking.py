@@ -97,7 +97,9 @@ def test_unknown_publication_date_is_retained_with_lower_confidence() -> None:
         None,
     )
 
-    dated_score = score_search_result(dated, "Microsoft", "recent product launches", date(2026, 12, 17))
+    dated_score = score_search_result(
+        dated, "Microsoft", "recent product launches", date(2026, 12, 17)
+    )
     undated_score = score_search_result(
         undated, "Microsoft", "recent product launches", date(2026, 12, 17)
     )
