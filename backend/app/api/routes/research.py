@@ -43,6 +43,7 @@ def to_response(run: ResearchRun) -> dict:
                 "relevance_score": link.relevance_score,
                 "extraction_status": link.extraction_status,
                 "extraction_method": link.extraction_method,
+                "extraction_error_code": link.extraction_error_code,
                 "fetched_at": link.fetched_at,
             }
             for link in ordered_links
