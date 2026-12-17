@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import socket
 
+import httpx
 import pytest
 
-from app.research.article_fetcher import _validate_public_http_url
+from app.research import article_fetcher
+from app.research.article_fetcher import _validate_public_http_url, fetch_article
 
 
 def test_article_fetcher_rejects_private_ip_literals() -> None:
@@ -29,3 +31,39 @@ def test_article_fetcher_rejects_hosts_resolving_to_private_addresses(
     )
     with pytest.raises(ValueError, match="non_public_host"):
         _validate_public_http_url("https://internal.example/article")
+
+
+def test_article_fetcher_reports_http_status_code(monkeypatch: pytest.MonkeyPatch) -> None:
+    real_client = httpx.Client
+
+    def client_factory(**kwargs):
+        return real_client(
+            transport=httpx.MockTransport(
+                lambda request: httpx.Response(403, request=request)
+            ),
+            **kwargs,
+        )
+
+    monkeypatch.setattr(article_fetcher.httpx, "Client", client_factory)
+
+    result = fetch_article("https://8.8.8.8/article")
+
+    assert result.status == "failed"
+    assert result.error_code == "http_status_403"
+
+
+def test_article_fetcher_reports_timeout(monkeypatch: pytest.MonkeyPatch) -> None:
+    real_client = httpx.Client
+
+    def client_factory(**kwargs):
+        def timeout_handler(request: httpx.Request) -> httpx.Response:
+            raise httpx.ReadTimeout("timed out", request=request)
+
+        return real_client(transport=httpx.MockTransport(timeout_handler), **kwargs)
+
+    monkeypatch.setattr(article_fetcher.httpx, "Client", client_factory)
+
+    result = fetch_article("https://8.8.8.8/article")
+
+    assert result.status == "failed"
+    assert result.error_code == "timeout"
