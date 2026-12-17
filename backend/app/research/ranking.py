@@ -110,7 +110,11 @@ def _is_low_value_page(title: str, snippet: str, path: str) -> bool:
     normalized_snippet = " ".join(snippet.lower().split())
     if any(part in path for part in _LOW_VALUE_PATHS):
         return True
-    if "/announcements/" in path and re.search(r"/20\d{2}-(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)", path):
+    monthly_announcement_path = re.search(
+        r"/20\d{2}-(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)",
+        path,
+    )
+    if "/announcements/" in path and monthly_announcement_path:
         return True
     if any(pattern.search(normalized_title) for pattern in _LOW_VALUE_TITLE_PATTERNS):
         return True
