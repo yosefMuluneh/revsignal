@@ -79,6 +79,7 @@ class ResearchRunSource(Base):
     article_text: Mapped[str | None] = mapped_column(Text)
     extraction_status: Mapped[str | None] = mapped_column(String(40))
     extraction_method: Mapped[str | None] = mapped_column(String(40))
+    extraction_error_code: Mapped[str | None] = mapped_column(String(80))
     fetched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     run: Mapped[ResearchRun] = relationship(back_populates="sources")
     source: Mapped[Source] = relationship(back_populates="runs")
