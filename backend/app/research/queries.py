@@ -3,7 +3,7 @@ from datetime import UTC, date, datetime, timedelta
 
 
 _RECENCY_PATTERN = re.compile(
-    r"\\b(recent|latest|current|last\\s+(?:12\\s+months|year)|this\\s+year)\\b",
+    r"\b(recent|latest|current|last\s+(?:12\s+months|year)|this\s+year)\b",
     re.IGNORECASE,
 )
 
