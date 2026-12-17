@@ -22,7 +22,7 @@ class ResearchRun(Base):
 class Source(Base):
     __tablename__ = "sources"
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
-    canonical_url: Mapped[str] = mapped_column(Text, nullable=False, unique=True, index=True)
+    canonical_url: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
     url: Mapped[str] = mapped_column(Text, nullable=False)
     title: Mapped[str | None] = mapped_column(Text)
     snippet: Mapped[str | None] = mapped_column(Text)
