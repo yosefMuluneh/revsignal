@@ -44,7 +44,7 @@ _CATEGORY_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
         "customer_win",
         re.compile(
             r"\b(customer|client)\b.{0,100}\b(selected|selects|"
-            r"signs?|awarded|contracted|adopt(?:s|ed|ing)?|deploy(?:s|ed|ing)?)\b|"
+            r"signs?|awarded|contracted|adopt(?:s|ed|ing)?|deploy(?:s|ed|ing)?)\b|"\n            r"\bwill deploy\b|"
             r"\b(selected|awarded)\s+(?:by|as)\s+(?:a\s+)?customer\b|"
             r"\b(?:signs?|signed)\s+(?:a\s+)?(?:multi.year\s+)?"
             r"(?:customer\s+)?contract\b",
@@ -158,7 +158,7 @@ def _is_non_event(sentence: str) -> bool:
     normalized = " ".join(sentence.split())
     if _NON_EVENT_PREFIX.search(normalized) or _NON_EVENT_PHRASES.search(normalized):
         return True
-    if re.search(r"\\breleased experience also includes\\b|\\bfeatures are introduced using a safe deployment model\\b", normalized, re.I):
+    if re.search(r"\breleased experience also includes\b|\bfeatures are introduced using a safe deployment model\b", normalized, re.I):
         return True
     # Headings and date-only release-note labels are not business events.
     if re.match(r"^(?:about\s+|december\s+\d{1,2},?\s+20\d{2}|"
@@ -166,7 +166,7 @@ def _is_non_event(sentence: str) -> bool:
         return True
     # Product-launch wording must refer to an actual capability or offering, not a
     # newly formed department, company, team, or other organization.
-    if re.search(r"\bnewly launched\s+(?:company|team|division|organization)\b",
+    if re.search(r"\bnewly launched\b.{0,50}\b(?:company|team|division|organization)\b",
                  normalized, re.I):
         return True
     return False
