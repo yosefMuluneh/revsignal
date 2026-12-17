@@ -1,23 +1,32 @@
-import datetime as dt  # noqa: I001
+import datetime as dt
+from urllib.parse import urlsplit
 
 
-_STOP_WORDS = {
-    "about", "across", "after", "and", "company", "for", "from", "into",
-    "latest", "new", "recent", "signal", "signals", "the", "their", "this",
-    "with", "year",
-}
 _SIGNAL_TERMS = {
     "acquire", "acquisition", "agreement", "announce", "announced", "announcement",
-    "availability", "available", "build", "contract", "deploy", "deployment",
-    "expand", "expanded", "expansion", "facility", "growth", "invest", "investment",
+    "availability", "available", "contract", "deploy", "deployment", "expand",
+    "expanded", "expansion", "facility", "growth", "invest", "investment",
     "launch", "launched", "launching", "market", "opens", "opening", "partnership",
     "partnered", "partners", "release", "released", "rollout", "unveil", "unveiled",
+    "customer", "customers", "capacity", " datacenter", "data center",
 }
 _NOISE_TERMS = {
     "crash", "error", "fix", "issue", "login", "not working", "problem",
-    "question", "questions", "support", "troubleshooting",
+    "question", "questions", "support", "troubleshooting", "how to", "tutorial",
 }
-_LOW_VALUE_HOSTS = {"facebook.com", "x.com", "twitter.com", "reddit.com"}
+_SOCIAL_HOSTS = {
+    "facebook.com", "instagram.com", "linkedin.com", "reddit.com",
+    "tiktok.com", "x.com", "twitter.com", "youtube.com",
+}
+_LOW_VALUE_PATHS = (
+    "/events/", "/event/", "/recap", "/recaps", "/tag/", "/category/",
+    "/topics/", "/topic/", "/archive", "/archives", "/search",
+)
+_STOP_WORDS = {
+    "about", "across", "after", "and", "company", "for", "from", "into",
+    "latest", "new", "recent", "signal", "signals", "the", "their", "this",
+    "with", "year", "product", "products", "launches", "expansion",
+}
 
 
 def _requests_recent_information(objective: str) -> bool:
@@ -39,12 +48,10 @@ def parse_published_date(value: str | None, today: dt.date) -> dt.date | None:
         if unit in {"day", "week", "month"}:
             days = amount * {"day": 1, "week": 7, "month": 30}[unit]
             return today - dt.timedelta(days=days)
-
     try:
         return dt.datetime.fromisoformat(normalized.replace("Z", "+00:00")).date()
     except ValueError:
         pass
-
     for date_format in ("%b %d, %Y", "%B %d, %Y", "%d %b %Y", "%d %B %Y"):
         try:
             return dt.datetime.strptime(normalized, date_format).date()
@@ -64,7 +71,6 @@ def _tokens(value: str) -> set[str]:
             current = []
     if current:
         tokens.add("".join(current))
-
     normalized = set(tokens)
     for token in tokens:
         if len(token) > 4 and token.endswith("s"):
@@ -74,22 +80,37 @@ def _tokens(value: str) -> set[str]:
     return normalized
 
 
+def _host(url: str) -> str:
+    return (urlsplit(url).hostname or "").lower().removeprefix("www.")
+
+
+def _is_company_host(host: str, company_domain: str | None) -> bool:
+    if not company_domain:
+        return False
+    domain = company_domain.lower().strip().removeprefix("www.")
+    return bool(domain) and (host == domain or host.endswith("." + domain))
+
+
 def score_search_result(
     result,
     company_name: str,
     objective: str,
     today: dt.date | None = None,
+    company_domain: str | None = None,
 ) -> float | None:
     reference_date = today or dt.date.today()
     title = result.title or ""
     snippet = result.snippet or ""
-    result_url = str(result.url)
-    host_and_path = result_url.split("://", 1)[-1]
-    host = host_and_path.split("/", 1)[0].split(":", 1)[0].lower().removeprefix("www.")
-    path = "/" + host_and_path.split("/", 1)[1] if "/" in host_and_path else ""
+    if not title.strip() or not snippet.strip():
+        return None
+
+    url = str(result.url)
+    host = _host(url)
+    path = urlsplit(url).path.lower()
     combined = f"{title} {snippet}".lower()
     title_tokens = _tokens(title)
     snippet_tokens = _tokens(snippet)
+    content_tokens = title_tokens | snippet_tokens
     company_tokens = _tokens(company_name)
     objective_tokens = _tokens(objective) - _STOP_WORDS
     signal_tokens = _tokens(" ".join(_SIGNAL_TERMS))
@@ -97,9 +118,9 @@ def score_search_result(
 
     if any(term in combined for term in _NOISE_TERMS):
         return None
-    if host in {"support.microsoft.com", "answers.microsoft.com"}:
+    if host in _SOCIAL_HOSTS or any(host.endswith("." + social) for social in _SOCIAL_HOSTS):
         return None
-    if any(part in path.lower() for part in ("/answers/", "/questions/", "/support/")):
+    if any(part in path for part in ("/answers/", "/questions/", "/support/")):
         return None
 
     if _requests_recent_information(objective):
@@ -107,20 +128,37 @@ def score_search_result(
         if published_date and published_date < reference_date - dt.timedelta(days=365):
             return None
 
-    content_tokens = title_tokens | snippet_tokens
+    title_signal_count = len(signal_tokens & title_tokens)
+    snippet_signal_count = len(signal_tokens & snippet_tokens)
+    if title_signal_count + snippet_signal_count == 0:
+        return None
+
     score = 0.0
     score += 3.0 * len(objective_tokens & title_tokens)
     score += 1.0 * len(objective_tokens & snippet_tokens)
-    score += 2.5 * len(signal_tokens & title_tokens)
-    score += 1.0 * len(signal_tokens & snippet_tokens)
+    score += 3.0 * title_signal_count
+    score += 1.5 * snippet_signal_count
+
     if company_tokens & content_tokens:
         score += 2.0
-    if host in _LOW_VALUE_HOSTS:
-        score -= 2.0
-    if not path.strip("/") and not (signal_tokens & content_tokens):
-        score -= 5.0
+    elif not _is_company_host(host, company_domain):
+        score -= 3.0
+
+    if _is_company_host(host, company_domain):
+        score += 5.0
+    elif any(host == trusted or host.endswith("." + trusted) for trusted in (
+        "microsoft.com", "aboutamazon.com", "abc.xyz", "blog.google",
+        "apple.com", "newsroom.ibm.com", "ibm.com",
+    )):
+        score += 2.0
+
+    if any(part in path for part in _LOW_VALUE_PATHS):
+        score -= 4.0
+    if any(term in combined for term in ("recap", "top sessions", "must-watch sessions")):
+        score -= 3.0
     if not result.published_at:
-        score -= 0.5
+        score -= 1.0
     if noise_tokens & content_tokens:
         score -= 3.0
-    return score if score >= 1.0 else None
+
+    return score if score >= 4.0 else None
