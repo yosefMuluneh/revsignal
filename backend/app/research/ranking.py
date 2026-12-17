@@ -28,6 +28,23 @@ _LOW_VALUE_TITLE_PATTERNS = (
                r"september|october|november|december)\s+20\d{2}\s+announcements?\b", re.I),
     re.compile(r"\b(?:full\s+)?recap\b|\broundup\b|\bannouncements?\s+guide\b", re.I),
     re.compile(r"\bturn\s+.+\s+announcements?\s+into\b", re.I),
+    re.compile(r"\bpartner\s+benefits?\s+packages?\b", re.I),
+)
+_CONCRETE_EVENT_PATTERNS = (
+    re.compile(r"\bannounc(?:e|es|ed|ing)\b", re.I),
+    re.compile(r"\blaunch(?:es|ed|ing)?\b", re.I),
+    re.compile(r"\b(?:generally\s+available|made\s+available|now\s+available)\b", re.I),
+    re.compile(r"\b(?:sign(?:s|ed|ing)?|enter(?:s|ed|ing)\s+into)\s+(?:a\s+)?(?:multi[- ]year\s+)?(?:strategic\s+)?(?:agreement|partnership|contract)\b", re.I),
+    re.compile(r"\b(?:expand(?:s|ed|ing)?|extend(?:s|ed|ing)?)\s+(?:its\s+|their\s+)?(?:strategic\s+)?partnership\b", re.I),
+    re.compile(r"\b(?:will\s+build|building|opens?|opening|invest(?:s|ed|ing)\s+\$?\d)\b", re.I),
+)
+_LOW_VALUE_SNIPPET_PHRASES = (
+    "announcements recap",
+    "full recap",
+    "highlights ai, agents, and platform updates",
+    "new capabilities, promotions, offers, markets, or changes to existing offers",
+    "benefits, designations, specializations, and incentives",
+    "partner benefits packages",
 )
 _LOW_VALUE_SNIPPET_PHRASES = (
     "announcements recap",
@@ -154,6 +171,9 @@ def score_search_result(
         return None
     if "/news/live/" in path or "/live-blog/" in path:
         return None
+    # Homepage/search landing pages are unstable containers, not article evidence.
+    if path.rstrip("/") in {"", "/home", "/index", "/index.html"}:
+        return None
     if _is_low_value_page(title, snippet, path):
         return None
 
@@ -178,6 +198,12 @@ def score_search_result(
     # A third-party page must explicitly mention the target company in its
     # title or snippet; topical overlap alone is not account-level evidence.
     if not company_mentioned and not company_owned:
+        return None
+    # Third-party commentary must describe a concrete event, not merely discuss
+    # the company's broad strategy or market position.
+    if not company_owned and not any(
+        pattern.search(combined) for pattern in _CONCRETE_EVENT_PATTERNS
+    ):
         return None
     if company_mentioned:
         score += 2.0
