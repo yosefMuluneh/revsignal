@@ -73,3 +73,30 @@ def test_snippet_and_article_evidence_use_different_confidence_levels() -> None:
 
     assert article[0].confidence > snippet[0].confidence
     assert article[0].dedupe_key == snippet[0].dedupe_key
+
+
+
+def test_ignores_truncated_provider_excerpt_but_keeps_complete_sentence() -> None:
+    text = (
+        "Today, Microsoft is announcing one of the largest single capacity additions "
+        "in our history. In Pecos, Texas, we will build a new datacenter campus, "
+        "expanding ..."
+    )
+
+    signals = extract_signals(text, "search_snippet")
+
+    assert len(signals) == 1
+    assert signals[0].category == "capacity"
+    assert signals[0].claim_text.endswith("in our history.")
+    assert text[signals[0].evidence_start : signals[0].evidence_end] == (
+        signals[0].evidence_quote
+    )
+
+
+def test_ignores_search_snippet_that_is_only_a_truncated_claim() -> None:
+    text = (
+        "Through the partnership, Wesfarmers will expand its adoption of Microsoft's "
+        "AI, data, and cloud technologies including the Microsoft Cloud, Azure OpenAI ..."
+    )
+
+    assert extract_signals(text, "search_snippet") == []
