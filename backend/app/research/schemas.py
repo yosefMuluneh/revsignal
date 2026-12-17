@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field, HttpUrl
+from pydantic import BaseModel, Field, HttpUrl, field_validator
 
 
 class ResearchRequest(BaseModel):
@@ -11,11 +11,18 @@ class ResearchRequest(BaseModel):
 
 
 class SourceResult(BaseModel):
-    url: HttpUrl
+    # Keep the provider's original URL string; canonicalization is stored separately.
+    url: str
     title: str | None = None
     snippet: str | None = None
     published_at: str | None = None
     position: int | None = None
+
+    @field_validator("url")
+    @classmethod
+    def validate_http_url(cls, value: str) -> str:
+        HttpUrl(value)
+        return value
 
 
 class EvidenceResponse(BaseModel):
