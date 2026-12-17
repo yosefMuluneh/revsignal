@@ -29,3 +29,9 @@ Thumbs.db
 # Local data
 *.sqlite3
 *.db
+
+# Python build artifacts
+*.egg-info/
+
+# TypeScript build artifacts
+*.tsbuildinfo
