@@ -32,7 +32,9 @@ def execute_research(
             for position, result in enumerate(
                 provider.search(query, settings.research_results_per_query), start=1
             ):
-                score = score_search_result(\n                    result, run.company_name, run.objective, company_domain=run.domain\n                )
+                score = score_search_result(
+                    result, run.company_name, run.objective, company_domain=run.domain
+                )
                 if score is None:
                     continue
                 canonical_url = canonicalize_url(str(result.url))
