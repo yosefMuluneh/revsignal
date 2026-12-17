@@ -18,80 +18,120 @@ class ExtractedSignal:
     dedupe_key: str
 
 
+# Specific event patterns take precedence over broad category keywords.
 _CATEGORY_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     (
-        "product_launch",
+        "financial_performance",
         re.compile(
-            r"\b(launch(?:ed|es|ing)?|unveil(?:ed|s)?|introduc(?:e|ed|es)|"
-            r"release(?:d|s)?|generally available|made available|roll(?:ed)? out)\b",
-            re.I,
-        ),
-    ),
-    (
-        "expansion",
-        re.compile(
-            r"\b(expand(?:s|ed|ing)?|expansion|open(?:ed|s|ing)?|"
-            r"enter(?:ed|s|ing)? (?:the )?(?:market|country|region)|"
-            r"new facility|new site|scale(?:d|s|ing) up)\b",
+            r"\\b(revenue|earnings|profit|losses|margin|guidance|"
+            r"year.over.year growth|quarterly results|beat expectations)\\b",
             re.I,
         ),
     ),
     (
         "partnership",
         re.compile(
-            r"\b(partnership|partner(?:ed|s|ing)?|collaborat(?:e|ed|es|ion)|"
-            r"strategic alliance|joint venture|agreement|agreements|memorandum of understanding)\b",
+            r"\\b(announc(?:e|ed|es|ing)\\s+(?:a\\s+)?(?:strategic\\s+)?"
+            r"(?:partnership|collaboration|alliance)|"
+            r"(?:extend|renew|expand(?:ed|s|ing)?)\\s+(?:their\\s+)?"
+            r"(?:strategic\\s+)?partnership|"
+            r"joint venture|multi.year agreement|"
+            r"sign(?:ed|s)\\s+(?:a\\s+)?(?:strategic\\s+)?agreement)\\b",
             re.I,
         ),
     ),
     (
         "customer_win",
         re.compile(
-            r"\b(customer|client|selected|signed|contract|deal|deployment|"
-            r"deploy(?:ed|s|ing)?)\b",
-            re.I,
-        ),
-    ),
-    (
-        "investment",
-        re.compile(
-            r"\b(invest(?:s|ed|ing|ment)?|capital expenditure|capex|fund(?:ed|ing)?)\b",
+            r"\\b(customer|client)\\b.{0,100}\\b(selected|selects|"
+            r"signs?|awarded|contracted|adopt(?:s|ed|ing)?|deploy(?:s|ed|ing)?)\\b|"
+            r"\\b(selected|awarded)\\s+(?:by|as)\\s+(?:a\\s+)?customer\\b|"
+            r"\\b(?:signs?|signed)\\s+(?:a\\s+)?(?:multi.year\\s+)?"
+            r"(?:customer\\s+)?contract\\b",
             re.I,
         ),
     ),
     (
         "capacity",
         re.compile(
-            r"\b(capacity|data ?cent(?:er|re)|compute capacity|megawatt|"
-            r"gigawatt|power supply|infrastructure build.?out)\b",
+            r"\\b(?:build|built|building|construct(?:ed|ing)?|"
+            r"add(?:ed|ing)?|increase(?:d|s|ing)?)\\b.{0,100}\\b"
+            r"(?:data ?cent(?:er|re)|compute|power|manufacturing)\\s+capacity\\b|"
+            r"\\b(capacity addition|megawatt|gigawatt|"
+            r"data ?cent(?:er|re) campus|power supply agreement)\\b",
             re.I,
         ),
     ),
     (
-        "financial_performance",
+        "investment",
         re.compile(
-            r"\b(revenue|earnings|profit|losses|margin|guidance|"
-            r"year.over.year growth|quarterly results)\b",
+            r"\\b(invest(?:s|ed|ing|ment)?|capital expenditure|capex|"
+            r"fund(?:ed|ing)?)\\b",
+            re.I,
+        ),
+    ),
+    (
+        "expansion",
+        re.compile(
+            r"\\b(expand(?:s|ed|ing)?|expansion|scale(?:d|s|ing) up|"
+            r"broaden(?:s|ed|ing)? access|"
+            r"grow(?:s|ing|n)? its use|increase(?:s|d|ing) adoption)\\b",
+            re.I,
+        ),
+    ),
+    (
+        "product_launch",
+        re.compile(
+            r"\\b(launch(?:ed|es|ing)?|unveil(?:ed|s)?|"
+            r"introduc(?:e|ed|es|ing)|release(?:d|s|ing)|"
+            r"generally available|made available|roll(?:ed)? out)\\b",
             re.I,
         ),
     ),
 )
 
 _NEGATIVE_PATTERN = re.compile(
-    r"\b(delay(?:ed|s)?|slow(?:ed|s)?|stall(?:ed|s)?|declin(?:e|ed|es)|cut(?:s)?|"
-    r"halt(?:ed|s)?|cancel(?:led|ed|s)?|miss(?:ed|es)?|"
-    r"weak(?:er|ness)?|not rushing|limited adoption|reduced)\b",
+    r"\\b(delay(?:ed|s)?|slow(?:ed|s)?|stall(?:ed|s)?|declin(?:e|ed|es)|"
+    r"cut(?:s)?|halt(?:ed|s)?|cancel(?:led|ed|s)?|miss(?:ed|es)?|"
+    r"weak(?:er|ness)?|not rushing|limited adoption|reduced)\\b",
     re.I,
 )
 _POSITIVE_PATTERN = re.compile(
-    r"\b(launch(?:ed|es)?|generally available|made available|unveil(?:ed|s)?|"
-    r"release(?:d|s)?|expand(?:ed|s)?|growth|grew|increase(?:d|s)?|"
-    r"invest(?:ed|s|ment)?|"
-    r"deploy(?:ed|s)?|open(?:ed|s)?|record revenue|beat expectations)\b",
+    r"\\b(launch(?:ed|es)?|generally available|made available|"
+    r"unveil(?:ed|s)?|release(?:d|s)?|expand(?:ed|s)?|growth|grew|"
+    r"increase(?:d|s)?|deploy(?:ed|s)?|adopt(?:ed|s)?|"
+    r"scale(?:d|s)? up|record revenue|beat expectations)\\b",
     re.I,
 )
-_SENTENCE_PATTERN = re.compile(r"[^.!?]+(?:[.!?]+(?=\s|$)|$)")
-_TRUNCATED_END_PATTERN = re.compile(r"""(?:\.{3,}|…|\[\s*\.{3}\s*\])(?:["'”’）)\]]*)\s*$""")
+_SENTENCE_PATTERN = re.compile(r"[^.!?]+(?:[.!?]+(?=\\s|$)|$)")
+_TRUNCATED_END_PATTERN = re.compile(
+    r"""(?:\\.{3,}|…|\\[\\s*\\.\\s*\\.\\s*\\.\\s*\\])(?:["'”’）)\\]]*)\\s*$"""
+)
+_NON_EVENT_PREFIX = re.compile(
+    r"^(?:try this|read more|learn more|open the |open a |navigate to |"
+    r"click |select the |go to |why:|why this matters:|personal impact:|"
+    r"business impact:|details:|what changed:|how to |about [a-z0-9& ]+)",
+    re.I,
+)
+_NON_EVENT_PHRASES = re.compile(
+    r"\\b(read more on|read more at|click here|learn more about|"
+    r"customers will benefit|our products are|focused on transforming industries|"
+    r"working to solve tough customer problems|"
+    r"the companies? (?:are|is) committed to|"
+    r"today, our partnership is stronger than ever)\\b",
+    re.I,
+)
+_EVENT_ACTION = re.compile(
+    r"\\b(announc(?:e|ed|es|ing)|launch(?:ed|es|ing)?|unveil(?:ed|s)?|"
+    r"introduc(?:e|ed|es|ing)|release(?:d|s|ing)|"
+    r"expand(?:s|ed|ing)?|extend(?:s|ed|ing)?|renew(?:s|ed|ing)?|"
+    r"deploy(?:s|ed|ing)?|adopt(?:s|ed|ing)?|select(?:s|ed|ing)?|"
+    r"sign(?:s|ed|ing)?|award(?:s|ed|ing)?|invest(?:s|ed|ing|ment)?|"
+    r"build(?:s|ing)?|built|construct(?:s|ed|ing)?|"
+    r"scale(?:s|d|ing)?|increase(?:s|d|ing)?|"
+    r"grow(?:s|n|ing)?|achiev(?:e|ed|es|ing))\\b",
+    re.I,
+)
 
 
 def classify_source_authority(
@@ -114,9 +154,41 @@ def classify_source_authority(
     return "third_party"
 
 
-def _polarity(sentence: str) -> str:
+def _is_non_event(sentence: str) -> bool:
+    normalized = " ".join(sentence.split())
+    if _NON_EVENT_PREFIX.search(normalized) or _NON_EVENT_PHRASES.search(normalized):
+        return True
+    # Headings and date-only release-note labels are not business events.
+    if re.match(r"^(?:about\\s+|december\\s+\\d{1,2},?\\s+20\\d{2}|"
+                r"january\\s+\\d{1,2},?\\s+20\\d{2})", normalized, re.I):
+        return True
+    # Product-launch wording must refer to an actual capability or offering, not a
+    # newly formed department, company, team, or other organization.
+    if re.search(r"\\bnewly launched\\s+(?:company|team|division|organization)\\b",
+                 normalized, re.I):
+        return True
+    return False
+
+
+def _category(sentence: str) -> str | None:
+    if not _EVENT_ACTION.search(sentence):
+        return None
+    for category, pattern in _CATEGORY_PATTERNS:
+        if pattern.search(sentence):
+            return category
+    return None
+
+
+def _polarity(sentence: str, category: str) -> str:
     if _NEGATIVE_PATTERN.search(sentence):
         return "negative"
+    # Announcements and agreements are not inherently positive. Require an
+    # observable rollout, adoption, deployment, growth, or performance outcome.
+    if category == "partnership":
+        if re.search(r"\\b(expand(?:ed|s|ing)?|extend(?:ed|s|ing)?|"
+                     r"renew(?:ed|s|ing)?|deepen(?:ed|s|ing)?)\\b", sentence, re.I):
+            return "positive"
+        return "neutral"
     if _POSITIVE_PATTERN.search(sentence):
         return "positive"
     return "neutral"
@@ -126,7 +198,7 @@ def extract_signals(
     evidence_text: str,
     evidence_type: str,
 ) -> list[ExtractedSignal]:
-    """Extract sentence-level candidate signals while retaining exact evidence offsets."""
+    """Extract concrete sentence-level business events with exact evidence offsets."""
     if not evidence_text or not evidence_text.strip():
         return []
 
@@ -137,21 +209,12 @@ def extract_signals(
         leading = len(raw_sentence) - len(raw_sentence.lstrip())
         trailing_text = raw_sentence.rstrip()
         sentence = trailing_text.strip()
-        # Search providers commonly append ellipses when a result excerpt is cut off.
-        # Do not turn an incomplete excerpt into a complete-looking business claim.
         if _TRUNCATED_END_PATTERN.search(sentence):
             continue
-        if len(sentence) < 35:
+        if len(sentence) < 35 or _is_non_event(sentence):
             continue
 
-        category = next(
-            (
-                candidate
-                for candidate, pattern in _CATEGORY_PATTERNS
-                if pattern.search(sentence)
-            ),
-            None,
-        )
+        category = _category(sentence)
         if category is None:
             continue
 
@@ -162,7 +225,7 @@ def extract_signals(
         signals.append(
             ExtractedSignal(
                 category=category,
-                polarity=_polarity(sentence),
+                polarity=_polarity(sentence, category),
                 claim_text=sentence,
                 evidence_quote=evidence_text[start:end],
                 evidence_start=start,
