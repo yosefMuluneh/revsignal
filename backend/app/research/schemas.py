@@ -1,11 +1,14 @@
 from datetime import datetime
 from typing import Literal
+
 from pydantic import BaseModel, Field, HttpUrl
+
 
 class ResearchRequest(BaseModel):
     company_name: str = Field(min_length=2, max_length=200)
     domain: str | None = Field(default=None, max_length=253)
     objective: str = Field(min_length=5, max_length=2000)
+
 
 class SourceResult(BaseModel):
     url: HttpUrl
@@ -14,12 +17,14 @@ class SourceResult(BaseModel):
     published_at: str | None = None
     position: int | None = None
 
+
 class EvidenceResponse(BaseModel):
     id: str
     evidence_text: str
     evidence_type: str
     extraction_method: str
     source_id: str
+
 
 class SourceResponse(BaseModel):
     id: str
@@ -31,6 +36,7 @@ class SourceResponse(BaseModel):
     published_at: str | None
     retrieved_at: datetime
     provider: str
+
 
 class ResearchRunResponse(BaseModel):
     id: str
