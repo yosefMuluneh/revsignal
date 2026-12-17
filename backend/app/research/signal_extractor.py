@@ -23,89 +23,89 @@ _CATEGORY_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     (
         "financial_performance",
         re.compile(
-            r"\\b(revenue|earnings|profit|losses|margin|guidance|"
-            r"year.over.year growth|quarterly results|beat expectations)\\b",
+            r"\b(revenue|earnings|profit|losses|margin|guidance|"
+            r"year.over.year growth|quarterly results|beat expectations)\b",
             re.I,
         ),
     ),
     (
         "partnership",
         re.compile(
-            r"\\b(announc(?:e|ed|es|ing)\\s+(?:a\\s+)?(?:strategic\\s+)?"
+            r"\b(announc(?:e|ed|es|ing)\s+(?:a\s+)?(?:strategic\s+)?"
             r"(?:partnership|collaboration|alliance)|"
-            r"(?:extend|renew|expand(?:ed|s|ing)?)\\s+(?:their\\s+)?"
-            r"(?:strategic\\s+)?partnership|"
+            r"(?:extend|renew|expand(?:ed|s|ing)?)\s+(?:their\s+)?"
+            r"(?:strategic\s+)?partnership|"
             r"joint venture|multi.year agreement|"
-            r"sign(?:ed|s)\\s+(?:a\\s+)?(?:strategic\\s+)?agreement)\\b",
+            r"sign(?:ed|s)\s+(?:a\s+)?(?:strategic\s+)?agreement)\b",
             re.I,
         ),
     ),
     (
         "customer_win",
         re.compile(
-            r"\\b(customer|client)\\b.{0,100}\\b(selected|selects|"
-            r"signs?|awarded|contracted|adopt(?:s|ed|ing)?|deploy(?:s|ed|ing)?)\\b|"
-            r"\\b(selected|awarded)\\s+(?:by|as)\\s+(?:a\\s+)?customer\\b|"
-            r"\\b(?:signs?|signed)\\s+(?:a\\s+)?(?:multi.year\\s+)?"
-            r"(?:customer\\s+)?contract\\b",
+            r"\b(customer|client)\b.{0,100}\b(selected|selects|"
+            r"signs?|awarded|contracted|adopt(?:s|ed|ing)?|deploy(?:s|ed|ing)?)\b|"
+            r"\b(selected|awarded)\s+(?:by|as)\s+(?:a\s+)?customer\b|"
+            r"\b(?:signs?|signed)\s+(?:a\s+)?(?:multi.year\s+)?"
+            r"(?:customer\s+)?contract\b",
             re.I,
         ),
     ),
     (
         "capacity",
         re.compile(
-            r"\\b(?:build|built|building|construct(?:ed|ing)?|"
-            r"add(?:ed|ing)?|increase(?:d|s|ing)?)\\b.{0,100}\\b"
-            r"(?:data ?cent(?:er|re)|compute|power|manufacturing)\\s+capacity\\b|"
-            r"\\b(capacity addition|megawatt|gigawatt|"
-            r"data ?cent(?:er|re) campus|power supply agreement)\\b",
+            r"\b(?:build|built|building|construct(?:ed|ing)?|"
+            r"add(?:ed|ing)?|increase(?:d|s|ing)?)\b.{0,100}\b"
+            r"(?:data ?cent(?:er|re)|compute|power|manufacturing)\s+capacity\b|"
+            r"\b(capacity addition|megawatt|gigawatt|"
+            r"data ?cent(?:er|re) campus|power supply agreement)\b",
             re.I,
         ),
     ),
     (
         "investment",
         re.compile(
-            r"\\b(invest(?:s|ed|ing|ment)?|capital expenditure|capex|"
-            r"fund(?:ed|ing)?)\\b",
+            r"\b(invest(?:s|ed|ing|ment)?|capital expenditure|capex|"
+            r"fund(?:ed|ing)?)\b",
             re.I,
         ),
     ),
     (
         "expansion",
         re.compile(
-            r"\\b(expand(?:s|ed|ing)?|expansion|scale(?:d|s|ing) up|"
+            r"\b(expand(?:s|ed|ing)?|expansion|scale(?:d|s|ing) up|"
             r"broaden(?:s|ed|ing)? access|"
-            r"grow(?:s|ing|n)? its use|increase(?:s|d|ing) adoption)\\b",
+            r"grow(?:s|ing|n)? its use|increase(?:s|d|ing) adoption)\b",
             re.I,
         ),
     ),
     (
         "product_launch",
         re.compile(
-            r"\\b(launch(?:ed|es|ing)?|unveil(?:ed|s)?|"
+            r"\b(launch(?:ed|es|ing)?|unveil(?:ed|s)?|"
             r"introduc(?:e|ed|es|ing)|release(?:d|s|ing)|"
-            r"generally available|made available|roll(?:ed)? out)\\b",
+            r"generally available|made available|roll(?:ed)? out)\b",
             re.I,
         ),
     ),
 )
 
 _NEGATIVE_PATTERN = re.compile(
-    r"\\b(delay(?:ed|s)?|slow(?:ed|s)?|stall(?:ed|s)?|declin(?:e|ed|es)|"
+    r"\b(delay(?:ed|s)?|slow(?:ed|s)?|stall(?:ed|s)?|declin(?:e|ed|es)|"
     r"cut(?:s)?|halt(?:ed|s)?|cancel(?:led|ed|s)?|miss(?:ed|es)?|"
-    r"weak(?:er|ness)?|not rushing|limited adoption|reduced)\\b",
+    r"weak(?:er|ness)?|not rushing|limited adoption|reduced)\b",
     re.I,
 )
 _POSITIVE_PATTERN = re.compile(
-    r"\\b(launch(?:ed|es)?|generally available|made available|"
+    r"\b(launch(?:ed|es)?|generally available|made available|"
     r"unveil(?:ed|s)?|release(?:d|s)?|expand(?:ed|s)?|growth|grew|"
     r"increase(?:d|s)?|deploy(?:ed|s)?|adopt(?:ed|s)?|"
-    r"scale(?:d|s)? up|record revenue|beat expectations)\\b",
+    r"scale(?:d|s)? up|record revenue|beat expectations)\b",
     re.I,
 )
-_SENTENCE_PATTERN = re.compile(r"[^.!?]+(?:[.!?]+(?=\\s|$)|$)")
+_SENTENCE_PATTERN = re.compile(r"[^.!?]+(?:[.!?]+(?=\s|$)|$)")
 _TRUNCATED_END_PATTERN = re.compile(
-    r"""(?:\\.{3,}|…|\\[\\s*\\.\\s*\\.\\s*\\.\\s*\\])(?:["'”’）)\\]]*)\\s*$"""
+    r"""(?:\.{3,}|…|\[\s*\.\s*\.\s*\.\s*\])(?:["'”’）)\]]*)\s*$"""
 )
 _NON_EVENT_PREFIX = re.compile(
     r"^(?:try this|read more|learn more|open the |open a |navigate to |"
@@ -114,22 +114,22 @@ _NON_EVENT_PREFIX = re.compile(
     re.I,
 )
 _NON_EVENT_PHRASES = re.compile(
-    r"\\b(read more on|read more at|click here|learn more about|"
+    r"\b(read more on|read more at|click here|learn more about|"
     r"customers will benefit|our products are|focused on transforming industries|"
     r"working to solve tough customer problems|"
     r"the companies? (?:are|is) committed to|"
-    r"today, our partnership is stronger than ever)\\b",
+    r"today, our partnership is stronger than ever)\b",
     re.I,
 )
 _EVENT_ACTION = re.compile(
-    r"\\b(announc(?:e|ed|es|ing)|launch(?:ed|es|ing)?|unveil(?:ed|s)?|"
+    r"\b(announc(?:e|ed|es|ing)|launch(?:ed|es|ing)?|unveil(?:ed|s)?|"
     r"introduc(?:e|ed|es|ing)|release(?:d|s|ing)|"
     r"expand(?:s|ed|ing)?|extend(?:s|ed|ing)?|renew(?:s|ed|ing)?|"
     r"deploy(?:s|ed|ing)?|adopt(?:s|ed|ing)?|select(?:s|ed|ing)?|"
     r"sign(?:s|ed|ing)?|award(?:s|ed|ing)?|invest(?:s|ed|ing|ment)?|"
     r"build(?:s|ing)?|built|construct(?:s|ed|ing)?|"
     r"scale(?:s|d|ing)?|increase(?:s|d|ing)?|"
-    r"grow(?:s|n|ing)?|achiev(?:e|ed|es|ing))\\b",
+    r"grow(?:s|n|ing)?|achiev(?:e|ed|es|ing))\b",
     re.I,
 )
 
@@ -159,12 +159,12 @@ def _is_non_event(sentence: str) -> bool:
     if _NON_EVENT_PREFIX.search(normalized) or _NON_EVENT_PHRASES.search(normalized):
         return True
     # Headings and date-only release-note labels are not business events.
-    if re.match(r"^(?:about\\s+|december\\s+\\d{1,2},?\\s+20\\d{2}|"
-                r"january\\s+\\d{1,2},?\\s+20\\d{2})", normalized, re.I):
+    if re.match(r"^(?:about\s+|december\s+\d{1,2},?\s+20\d{2}|"
+                r"january\s+\d{1,2},?\s+20\d{2})", normalized, re.I):
         return True
     # Product-launch wording must refer to an actual capability or offering, not a
     # newly formed department, company, team, or other organization.
-    if re.search(r"\\bnewly launched\\s+(?:company|team|division|organization)\\b",
+    if re.search(r"\bnewly launched\s+(?:company|team|division|organization)\b",
                  normalized, re.I):
         return True
     return False
@@ -185,8 +185,8 @@ def _polarity(sentence: str, category: str) -> str:
     # Announcements and agreements are not inherently positive. Require an
     # observable rollout, adoption, deployment, growth, or performance outcome.
     if category == "partnership":
-        if re.search(r"\\b(expand(?:ed|s|ing)?|extend(?:ed|s|ing)?|"
-                     r"renew(?:ed|s|ing)?|deepen(?:ed|s|ing)?)\\b", sentence, re.I):
+        if re.search(r"\b(expand(?:ed|s|ing)?|extend(?:ed|s|ing)?|"
+                     r"renew(?:ed|s|ing)?|deepen(?:ed|s|ing)?)\b", sentence, re.I):
             return "positive"
         return "neutral"
     if _POSITIVE_PATTERN.search(sentence):
