@@ -248,3 +248,71 @@ def test_live_event_coverage_is_excluded_as_a_roundup() -> None:
         )
         is None
     )
+
+
+
+def test_generic_partner_benefits_pages_are_rejected() -> None:
+    benefits = make_result(
+        "https://partner.microsoft.com/ar-sa/partnership/partner-benefits-packages-benefits",
+        "Partner benefits packages",
+        "New partner benefits announced at Microsoft Ignite. We've added more "
+        "discounted AI licenses across all partner benefits packages at no additional cost.",
+        "Nov 20, 2026",
+    )
+    assert (
+        score_search_result(
+            benefits, "Microsoft", "recent product launches and expansion signals",
+            date(2026, 12, 17), company_domain="microsoft.com",
+        )
+        is None
+    )
+
+
+def test_external_strategy_commentary_without_a_concrete_event_is_rejected() -> None:
+    commentary = make_result(
+        "https://enkiai.com/ai-infrastructure/pax-silica-ai-supply-chain/",
+        "Nvidia Semiconductors 2026, 35-Nation Alliance with Microsoft",
+        "Microsoft's Diversification and Infrastructure Investment. Microsoft is "
+        "securing its position by providing the Azure cloud infrastructure for AI.",
+        "Oct 22, 2026",
+    )
+    assert (
+        score_search_result(
+            commentary, "Microsoft", "recent product launches and expansion signals",
+            date(2026, 12, 17), company_domain="microsoft.com",
+        )
+        is None
+    )
+
+
+def test_company_blog_homepage_is_not_accepted_as_an_article_source() -> None:
+    homepage = make_result(
+        "https://news.microsoft.com/signal/home/",
+        "Microsoft Signal Blog",
+        "Microsoft and Databricks are expanding their decade-long partnership into the 2030s.",
+        "Aug 13, 2026",
+    )
+    assert (
+        score_search_result(
+            homepage, "Microsoft", "recent product launches and expansion signals",
+            date(2026, 12, 17), company_domain="microsoft.com",
+        )
+        is None
+    )
+
+
+def test_external_product_availability_signal_remains_eligible() -> None:
+    availability = make_result(
+        "https://www.channeldive.com/news/microsoft-e7-push/820407/",
+        "Partners pick up on mixed customer signals amid Microsoft's E7 push",
+        "Microsoft made its E7 software bundle generally available May 1, 2026. "
+        "Clients are intrigued by the product but not rushing to it.",
+        "May 15, 2026",
+    )
+    assert (
+        score_search_result(
+            availability, "Microsoft", "recent product launches and expansion signals",
+            date(2026, 12, 17), company_domain="microsoft.com",
+        )
+        is not None
+    )
