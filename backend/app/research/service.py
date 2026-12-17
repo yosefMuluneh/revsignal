@@ -16,10 +16,10 @@ from app.research.signal_extractor import classify_source_authority, extract_sig
 
 def _extract_run_signals(db: Session, run: ResearchRun) -> None:
     evidence_records = db.scalars(
-        select(EvidenceRecord)
-        .where(EvidenceRecord.run_id == run.id)
-        .order_by(EvidenceRecord.evidence_type.desc(), EvidenceRecord.created_at.asc())
+        select(EvidenceRecord).where(EvidenceRecord.run_id == run.id)
     ).all()
+    # Prefer full article evidence when a sentence also appears in a short search snippet.
+    evidence_records.sort(key=lambda item: item.evidence_type != "article_text")
     seen_claims: set[tuple[str, str]] = set()
 
     for evidence in evidence_records:
