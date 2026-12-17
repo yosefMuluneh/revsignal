@@ -28,10 +28,19 @@ _CATEGORY_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
         ),
     ),
     (
+        "expansion",
+        re.compile(
+            r"\b(expand(?:s|ed|ing)?|expansion|open(?:ed|s|ing)?|"
+            r"enter(?:ed|s|ing)? (?:the )?(?:market|country|region)|"
+            r"new facility|new site|scale(?:d|s|ing) up)\b",
+            re.I,
+        ),
+    ),
+    (
         "partnership",
         re.compile(
             r"\b(partnership|partner(?:ed|s|ing)?|collaborat(?:e|ed|es|ion)|"
-            r"strategic alliance|joint venture)\b",
+            r"strategic alliance|joint venture|agreement|agreements|memorandum of understanding)\b",
             re.I,
         ),
     ),
@@ -47,15 +56,6 @@ _CATEGORY_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
         "investment",
         re.compile(
             r"\b(invest(?:s|ed|ing|ment)?|capital expenditure|capex|fund(?:ed|ing)?)\b",
-            re.I,
-        ),
-    ),
-    (
-        "expansion",
-        re.compile(
-            r"\b(expand(?:s|ed|ing)?|expansion|open(?:ed|s|ing)?|"
-            r"enter(?:ed|s|ing)? (?:the )?(?:market|country|region)|"
-            r"new facility|new site|scale(?:d|s|ing) up)\b",
             re.I,
         ),
     ),
@@ -86,12 +86,12 @@ _NEGATIVE_PATTERN = re.compile(
 _POSITIVE_PATTERN = re.compile(
     r"\b(launch(?:ed|es)?|generally available|made available|unveil(?:ed|s)?|"
     r"release(?:d|s)?|expand(?:ed|s)?|growth|grew|increase(?:d|s)?|"
-    r"invest(?:ed|s|ment)?|sign(?:ed|s)?|partner(?:ed|s)?|"
+    r"invest(?:ed|s|ment)?|"
     r"deploy(?:ed|s)?|open(?:ed|s)?|record revenue|beat expectations)\b",
     re.I,
 )
 _SENTENCE_PATTERN = re.compile(r"[^.!?]+(?:[.!?]+(?=\s|$)|$)")
-_TRUNCATED_END_PATTERN = re.compile(r"(?:\.{3,}|…|\[\.\.\.\])\s*$")
+_TRUNCATED_END_PATTERN = re.compile(r"""(?:\.{3,}|…|\[\s*\.{3}\s*\])(?:["'”’）)\]]*)\s*$""")
 
 
 def classify_source_authority(
