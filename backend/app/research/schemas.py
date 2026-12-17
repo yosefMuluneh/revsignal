@@ -34,6 +34,21 @@ class EvidenceResponse(BaseModel):
     query: str | None = None
 
 
+class SignalResponse(BaseModel):
+    id: str
+    source_id: str
+    evidence_id: str
+    category: str
+    polarity: str
+    claim_text: str
+    evidence_quote: str
+    evidence_start: int
+    evidence_end: int
+    confidence: float
+    source_authority: Literal["first_party", "third_party", "unknown"]
+    extraction_method: str
+
+
 class SourceResponse(BaseModel):
     id: str
     url: str
@@ -64,3 +79,4 @@ class ResearchRunResponse(BaseModel):
     completed_at: datetime | None
     sources: list[SourceResponse] = Field(default_factory=list)
     evidence: list[EvidenceResponse] = Field(default_factory=list)
+    signals: list[SignalResponse] = Field(default_factory=list)
