@@ -226,12 +226,12 @@ def extract_signals(
             truncated = _TRUNCATED_END_PATTERN.search(sentence)
             assert truncated is not None
             prefix = sentence[: truncated.start()].rstrip(" ,;:-")
-            prefix = re.sub(
-                r"\s+(?:including|such as|for example|among others)$",
-                "",
+            prefix = re.split(
+                r"\s+(?:including|such as|for example|among others)\b",
                 prefix,
+                maxsplit=1,
                 flags=re.I,
-            ).rstrip(" ,;:-")
+            )[0].rstrip(" ,;:-")
             if (
                 len(prefix) < 35
                 or not _EVENT_ACTION.search(prefix)
