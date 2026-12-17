@@ -32,13 +32,15 @@ def build_research_queries(
     if domain:
         candidates.append(f"site:{domain} {company} {objective_query}")
 
-    # Every query carries the date constraint. Otherwise broad query variants
-    # can reintroduce stale results after the first query was date constrained.
+    # Every query carries the date constraint to avoid stale broad-query results.
     candidates.extend(
         [
             f"{company} {objective_query}",
-            f'{company} ("product launch" OR "new product" OR expansion OR partnership) {objective_query}',
-            f'{company} (news OR announcements OR customers OR markets) {objective_query}',
+            (
+                f'{company} ("product launch" OR "new product" OR expansion OR partnership) '
+                f"{objective_query}"
+            ),
+            f"{company} (news OR announcements OR customers OR markets) {objective_query}",
         ]
     )
     return list(dict.fromkeys(candidates))[: max(1, min(limit, 4))]

@@ -1,4 +1,3 @@
-import re
 from datetime import date, datetime, timedelta
 from urllib.parse import urlsplit
 
@@ -6,8 +5,6 @@ from app.research.queries import requests_recent_information
 from app.research.schemas import SourceResult
 
 
-_TOKEN_PATTERN = re.compile(r"[a-z0-9]+", re.IGNORECASE)
-_RELATIVE_DATE_PATTERN = re.compile(r"^(\d+)\s+(day|week|month)s?\s+ago$", re.IGNORECASE)
 _STOP_WORDS = {
     "about", "across", "after", "and", "company", "for", "from", "into",
     "latest", "new", "recent", "signal", "signals", "the", "their", "this",
@@ -31,12 +28,13 @@ def parse_published_date(value: str | None, today: date) -> date | None:
     if not value:
         return None
     normalized = value.strip()
-    relative = _RELATIVE_DATE_PATTERN.fullmatch(normalized)
-    if relative:
-        amount = int(relative.group(1))
-        unit = relative.group(2).lower()
-        days = amount * {"day": 1, "week": 7, "month": 30}[unit]
-        return today - timedelta(days=days)
+    parts = normalized.lower().split()
+    if len(parts) == 3 and parts[0].isdigit() and parts[2] == "ago":
+        amount = int(parts[0])
+        unit = parts[1].rstrip("s")
+        if unit in {"day", "week", "month"}:
+            days = amount * {"day": 1, "week": 7, "month": 30}[unit]
+            return today - timedelta(days=days)
 
     try:
         return datetime.fromisoformat(normalized.replace("Z", "+00:00")).date()
@@ -52,7 +50,17 @@ def parse_published_date(value: str | None, today: date) -> date | None:
 
 
 def _tokens(value: str) -> set[str]:
-    tokens = set(_TOKEN_PATTERN.findall(value.lower()))
+    tokens = set()
+    current = []
+    for character in value.lower():
+        if character.isalnum():
+            current.append(character)
+        elif current:
+            tokens.add("".join(current))
+            current = []
+    if current:
+        tokens.add("".join(current))
+
     normalized = set(tokens)
     for token in tokens:
         if len(token) > 4 and token.endswith("s"):
