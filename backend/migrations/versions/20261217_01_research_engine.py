@@ -25,7 +25,6 @@ def upgrade() -> None:
         sa.Column("retrieved_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
         sa.Column("provider", sa.String(50), nullable=False),
         sa.Column("provider_metadata", sa.JSON(), nullable=False))
-    op.create_index("ix_sources_canonical_url", "sources", ["canonical_url"], unique=True)
     op.create_table("research_run_sources",
         sa.Column("run_id", sa.String(36), sa.ForeignKey("research_runs.id", ondelete="CASCADE"), primary_key=True),
         sa.Column("source_id", sa.String(36), sa.ForeignKey("sources.id", ondelete="CASCADE"), primary_key=True),
@@ -47,6 +46,5 @@ def downgrade() -> None:
     op.drop_index("ix_evidence_records_run_id", table_name="evidence_records")
     op.drop_table("evidence_records")
     op.drop_table("research_run_sources")
-    op.drop_index("ix_sources_canonical_url", table_name="sources")
     op.drop_table("sources")
     op.drop_table("research_runs")
