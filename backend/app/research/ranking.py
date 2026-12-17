@@ -1,8 +1,5 @@
 from datetime import date, datetime, timedelta
 
-from app.research.queries import requests_recent_information
-from app.research.schemas import SourceResult
-
 
 _STOP_WORDS = {
     "about", "across", "after", "and", "company", "for", "from", "into",
@@ -21,6 +18,14 @@ _NOISE_TERMS = {
     "question", "questions", "support", "troubleshooting",
 }
 _LOW_VALUE_HOSTS = {"facebook.com", "x.com", "twitter.com", "reddit.com"}
+
+
+def _requests_recent_information(objective: str) -> bool:
+    normalized = " ".join(objective.lower().split())
+    return any(
+        phrase in normalized
+        for phrase in ("recent", "latest", "current", "last year", "last 12 months", "this year")
+    )
 
 
 def parse_published_date(value: str | None, today: date) -> date | None:
@@ -70,7 +75,7 @@ def _tokens(value: str) -> set[str]:
 
 
 def score_search_result(
-    result: SourceResult,
+    result,
     company_name: str,
     objective: str,
     today: date | None = None,
@@ -97,7 +102,7 @@ def score_search_result(
     if any(part in path.lower() for part in ("/answers/", "/questions/", "/support/")):
         return None
 
-    if requests_recent_information(objective):
+    if _requests_recent_information(objective):
         published_date = parse_published_date(result.published_at, reference_date)
         if published_date and published_date < reference_date - timedelta(days=365):
             return None
