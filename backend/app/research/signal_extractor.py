@@ -105,7 +105,7 @@ _POSITIVE_PATTERN = re.compile(
 )
 _SENTENCE_PATTERN = re.compile(
     r"[^.!?]+?(?:[.!?]+(?=\s|$)|\s+-\s+|"
-    r"\s+[A-Z][A-Z ,]{2,}\s+—\s+[A-Z][a-z]+\s+\d{1,2},\s+\d{4}\s+—\s+|$)"
+    r"\s+[A-Z][A-Za-z ,]{2,}\s+—\s+[A-Z][a-z]+\s+\d{1,2},\s+\d{4}\s+—\s+|$)"
 )
 _TRUNCATED_END_PATTERN = re.compile(
     r"""(?:\.{3,}|…|\[\s*\.\s*\.\s*\.\s*\])(?:["'”’）)\]]*)\s*$"""
