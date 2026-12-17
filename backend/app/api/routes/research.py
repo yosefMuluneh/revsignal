@@ -41,6 +41,9 @@ def to_response(run: ResearchRun) -> dict:
                 "query": link.query,
                 "position": link.position,
                 "relevance_score": link.relevance_score,
+                "extraction_status": link.extraction_status,
+                "extraction_method": link.extraction_method,
+                "fetched_at": link.fetched_at,
             }
             for link in ordered_links
         ],
