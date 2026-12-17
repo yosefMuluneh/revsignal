@@ -31,12 +31,10 @@ _CATEGORY_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     (
         "partnership",
         re.compile(
-            r"\b(announc(?:e|ed|es|ing)\s+(?:a\s+)?(?:strategic\s+)?"
-            r"(?:partnership|collaboration|alliance)|"
-            r"(?:extend|renew|expand(?:ed|s|ing)?)\s+(?:their\s+)?"
-            r"(?:strategic\s+)?partnership|"
-            r"joint venture|multi.year agreement|power agreement|"
-            r"sign(?:ed|s)\s+(?:a\s+)?(?:strategic\s+)?agreement)\b",
+            r"\b(?:announc(?:e|ed|es|ing)|extend(?:s|ed|ing)?|"
+            r"renew(?:s|ed|ing)?|expand(?:s|ed|ing)?)\b.{0,100}"
+            r"\b(?:strategic\s+)?partnership\b|"
+            r"\b(joint venture|multi.year agreement|power agreement)\b",
             re.I,
         ),
     ),
@@ -129,7 +127,7 @@ _EVENT_ACTION = re.compile(
     r"deploy(?:s|ed|ing)?|adopt(?:s|ed|ing)?|select(?:s|ed|ing)?|"
     r"sign(?:s|ed|ing)?|award(?:s|ed|ing)?|invest(?:s|ed|ing|ment)?|"
     r"build(?:s|ing)?|built|construct(?:s|ed|ing)?|"
-    r"scale(?:s|d|ing)?|increase(?:s|d|ing)?|"
+    r"scale(?:s|d|ing)?|increase(?:s|d|ing)?|deepen(?:s|ed|ing)?|"
     r"grow(?:s|n|ing)?|achiev(?:e|ed|es|ing))\b",
     re.I,
 )
