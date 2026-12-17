@@ -159,7 +159,8 @@ def _is_non_event(sentence: str) -> bool:
     if _NON_EVENT_PREFIX.search(normalized) or _NON_EVENT_PHRASES.search(normalized):
         return True
     if re.search(
-        r"\breleased experience also includes\b|\bfeatures are introduced using a safe deployment model\b",
+        r"\breleased experience also includes\b|"
+        r"\bfeatures are introduced using a safe deployment model\b",
         normalized,
         re.I,
     ):
