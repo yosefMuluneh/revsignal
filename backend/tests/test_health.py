@@ -1,7 +1,9 @@
 from fastapi.testclient import TestClient
+
 from app.main import app
 
 client = TestClient(app)
+
 
 def test_liveness_does_not_require_database() -> None:
     response = client.get("/health")
