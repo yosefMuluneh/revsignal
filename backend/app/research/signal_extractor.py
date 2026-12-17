@@ -136,6 +136,10 @@ def extract_signals(
         leading = len(raw_sentence) - len(raw_sentence.lstrip())
         trailing_text = raw_sentence.rstrip()
         sentence = trailing_text.strip()
+        # Search providers commonly append ellipses when a result excerpt is cut off.
+        # Do not turn an incomplete excerpt into a complete-looking business claim.
+        if _TRUNCATED_END_PATTERN.search(sentence):
+            continue
         if len(sentence) < 35:
             continue
 
