@@ -250,3 +250,45 @@ def test_clarity_access_expansion_is_not_mislabeled_as_product_launch() -> None:
     assert len(signals) == 1
     assert signals[0].category == "expansion"
 
+
+
+def test_classifies_limited_product_adoption_as_negative() -> None:
+    text = (
+        "Customer adoption of Microsoft's newly launched E7 software bundle may be "
+        "limited by a proliferation of AI agents and their wallets."
+    )
+
+    signals = extract_signals(text, "article_text")
+
+    assert len(signals) == 1
+    assert signals[0].category == "product_launch"
+    assert signals[0].polarity == "negative"
+
+
+def test_splits_press_release_bullets_and_dateline_into_separate_claims() -> None:
+    text = (
+        "- Databricks and Microsoft extend strategic partnership through the 2030s "
+        "to scale enterprise AI - Databricks deepens its bet on Azure, growing its "
+        "use of Azure Databricks - Databricks increases its use of Microsoft Azure "
+        "Cobalt to improve performance REDMOND, WA and SAN FRANCISCO, CA — "
+        "July 23, 2026 — Databricks and Microsoft today announced an expansion "
+        "of their decade-long strategic partnership, extending into the 2030s."
+    )
+
+    signals = extract_signals(text, "article_text")
+
+    assert len(signals) >= 3
+    assert all(
+        text[item.evidence_start : item.evidence_end] == item.evidence_quote
+        for item in signals
+    )
+    assert not any("REDMOND, WA" in item.claim_text for item in signals)
+
+
+def test_ignores_vague_retrospective_investment_statement() -> None:
+    text = (
+        "Continued investment is evident from our recent announcements with "
+        "Microsoft at Data + AI Summit in June."
+    )
+
+    assert extract_signals(text, "article_text") == []
