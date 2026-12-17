@@ -115,6 +115,7 @@ def execute_research(
                     )
                 link.extraction_status = extracted.status
                 link.extraction_method = extracted.extraction_method
+                link.extraction_error_code = extracted.error_code
                 link.fetched_at = extracted.fetched_at
                 link.article_text = extracted.article_text
                 if extracted.article_text:
