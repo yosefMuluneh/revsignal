@@ -236,7 +236,7 @@ def extract_signals(
                 len(prefix) < 35
                 or not _EVENT_ACTION.search(prefix)
                 or re.search(
-                    r"\b(?:and|or|with|of|for|by|in|to|the|a|an|its|their|cloud-to-edge)$",
+                    r"\b(?:and|or|with|of|for|by|in|to|the|a|an|its|their|cloud-to-edge|expanding|announcing|combining|providing|bringing|enabling|supporting|offering|delivering)$",
                     prefix,
                     re.I,
                 )
