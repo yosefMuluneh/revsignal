@@ -127,3 +127,14 @@ Reorder or split work when evidence justifies it, but preserve the product objec
 - No secrets, generated artifacts, or unrelated changes.
 - PR explains behavior, verification commands, and remaining limitations.
 - User has verified locally before merge.
+
+## GitHub execution tracker
+
+- [Stage 1 — Project foundation](https://github.com/yosefMuluneh/revsignal/issues/1)
+- [Stage 2 — Research engine](https://github.com/yosefMuluneh/revsignal/issues/2)
+- [Stage 3 — Bounded LangGraph agent](https://github.com/yosefMuluneh/revsignal/issues/3)
+- [Stage 4 — Intelligence generation](https://github.com/yosefMuluneh/revsignal/issues/4)
+- [Stage 5 — Product experience](https://github.com/yosefMuluneh/revsignal/issues/5)
+- [Stage 6 — Production hardening and release](https://github.com/yosefMuluneh/revsignal/issues/6)
+
+Use issues for task-level progress and discussion; this roadmap remains the canonical scope and stage-exit reference.
