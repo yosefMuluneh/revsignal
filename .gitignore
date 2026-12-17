@@ -10,8 +10,6 @@ htmlcov/
 venv/
 
 # Environment / secrets
-.env
-.env.*
 !.env.example
 
 # Node
@@ -21,7 +19,6 @@ dist/
 coverage/
 
 # Editors / OS
-.vscode/
 .idea/
 .DS_Store
 Thumbs.db
@@ -29,3 +26,10 @@ Thumbs.db
 # Local data
 *.sqlite3
 *.db
+
+# Python build artifacts
+*.egg-info/
+
+# TypeScript build artifacts
+*.tsbuildinfo
+config.bat
