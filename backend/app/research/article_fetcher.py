@@ -40,7 +40,8 @@ def _validate_public_http_url(url: str) -> None:
         addresses = [literal_ip]
     except ValueError:
         try:
-            records = socket.getaddrinfo(host, parsed.port or (443 if parsed.scheme == "https" else 80))
+            port = parsed.port or (443 if parsed.scheme == "https" else 80)
+            records = socket.getaddrinfo(host, port)
         except OSError as exc:
             raise ValueError("dns_resolution_failed") from exc
         addresses = [ipaddress.ip_address(record[4][0]) for record in records]
@@ -105,7 +106,8 @@ def fetch_article(
                             )
                         chunks.append(chunk)
 
-                    raw_html = b"".join(chunks).decode(response.encoding or "utf-8", errors="replace")
+                    encoding = response.encoding or "utf-8"
+                    raw_html = b"".join(chunks).decode(encoding, errors="replace")
                     extracted = trafilatura.extract(
                         raw_html,
                         output_format="txt",
