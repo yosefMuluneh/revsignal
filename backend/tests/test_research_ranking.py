@@ -218,3 +218,33 @@ def test_event_recap_is_penalized_and_snippet_is_required() -> None:
         )
         is None
     )
+
+def test_external_results_must_explicitly_mention_target_company() -> None:
+    unrelated = make_result(
+        "https://openai.com/index/openai-launches-the-deployment-company/",
+        "OpenAI launches the OpenAI Deployment Company",
+        "The partnership can help customers identify and build AI systems, "
+        "redesign workflows, and drive adoption across teams.",
+    )
+    assert (
+        score_search_result(
+            unrelated, "Microsoft", "recent product launches and expansion signals",
+            date(2026, 12, 17), company_domain="microsoft.com",
+        )
+        is None
+    )
+
+
+def test_live_event_coverage_is_excluded_as_a_roundup() -> None:
+    live_blog = make_result(
+        "https://www.tomsguide.com/news/live/microsoft-build-2026",
+        "Biggest Microsoft Build 2026 announcements — agentic AI",
+        "All the big news from Microsoft's AI-focused event. Microsoft IQ is now available.",
+    )
+    assert (
+        score_search_result(
+            live_blog, "Microsoft", "recent product launches and expansion signals",
+            date(2026, 12, 17), company_domain="microsoft.com",
+        )
+        is None
+    )
