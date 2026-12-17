@@ -1,11 +1,17 @@
-import datetime as dt
-import re
+from datetime import UTC, date, datetime, timedelta
 
 
-_RECENCY_PATTERN = re.compile(
-    r"\b(recent|latest|current|last\s+(?:12\s+months|year)|this\s+year)\b",
-    re.IGNORECASE,
-)
+def _requests_recent_information(objective: str) -> bool:
+    normalized = " ".join(objective.lower().split())
+    recency_phrases = (
+        "recent",
+        "latest",
+        "current",
+        "last year",
+        "last 12 months",
+        "this year",
+    )
+    return any(phrase in normalized for phrase in recency_phrases)
 
 
 def build_research_queries(
@@ -13,13 +19,13 @@ def build_research_queries(
     domain: str | None,
     objective: str,
     limit: int = 4,
-    today: dt.date | None = None,
+    today: date | None = None,
 ) -> list[str]:
     company = f'"{company_name}"'
     objective_query = objective.strip()
-    if _RECENCY_PATTERN.search(objective_query):
-        reference_date = today or dt.datetime.now(dt.UTC).date()
-        date_floor = reference_date - dt.timedelta(days=365)
+    if _requests_recent_information(objective_query):
+        reference_date = today or datetime.now(UTC).date()
+        date_floor = reference_date - timedelta(days=365)
         objective_query = f"{objective_query} after:{date_floor.isoformat()}"
 
     candidates = []
