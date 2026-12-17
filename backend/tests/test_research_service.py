@@ -222,9 +222,11 @@ def test_article_extraction_is_saved_as_separate_evidence(db_session: Session, m
     assert article_evidence.extraction_method == "trafilatura"
     assert run.sources[0].article_text == article
     assert run.sources[0].extraction_status == "extracted"
+    assert run.sources[0].extraction_error_code is None
     assert run.sources[0].fetched_at == fetched_at
     response = to_response(run)
     assert response["sources"][0]["extraction_status"] == "extracted"
+    assert response["sources"][0]["extraction_error_code"] is None
 
 
 def test_article_fetch_failure_does_not_fail_research_run(
@@ -236,7 +238,7 @@ def test_article_fetch_failure_does_not_fail_research_run(
         service,
         "fetch_article",
         lambda *args, **kwargs: ArticleFetchResult(
-            "failed", None, None, datetime.now(UTC), "fetch_error"
+            "failed", None, None, datetime.now(UTC), "http_status_403"
         ),
     )
     run = execute_research(
@@ -252,8 +254,11 @@ def test_article_fetch_failure_does_not_fail_research_run(
 
     assert run.status == "completed"
     assert run.sources[0].extraction_status == "failed"
+    assert run.sources[0].extraction_error_code == "http_status_403"
     assert len(run.evidence) == 1
     assert run.evidence[0].evidence_type == "search_snippet"
+    response = to_response(run)
+    assert response["sources"][0]["extraction_error_code"] == "http_status_403"
 
 
 def test_provider_failure_marks_run_failed_and_rolls_back_partial_data(
