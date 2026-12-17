@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.core.config import Settings
 from app.db.models import EvidenceRecord, ResearchRun, ResearchRunSource, Source
+from app.research.article_fetcher import ArticleFetchResult, fetch_article
 from app.research.normalization import canonicalize_url, extract_domain
 from app.research.providers import SearchProvider, SearchProviderError
 from app.research.queries import build_research_queries
@@ -63,21 +64,20 @@ def execute_research(
                 db.add(source)
                 db.flush()
 
-            db.add(
-                ResearchRunSource(
-                    run_id=run.id,
-                    source_id=source.id,
-                    query=query,
-                    position=position,
-                    url=original_url,
-                    title=result.title,
-                    snippet=result.snippet,
-                    published_at=result.published_at,
-                    provider=provider.name,
-                    retrieved_at=retrieved_at,
-                    relevance_score=score,
-                )
+            link = ResearchRunSource(
+                run_id=run.id,
+                source_id=source.id,
+                query=query,
+                position=position,
+                url=original_url,
+                title=result.title,
+                snippet=result.snippet,
+                published_at=result.published_at,
+                provider=provider.name,
+                retrieved_at=retrieved_at,
+                relevance_score=score,
             )
+            db.add(link)
             if result.snippet:
                 db.add(
                     EvidenceRecord(
@@ -89,6 +89,39 @@ def execute_research(
                         extraction_method="provider_snippet",
                     )
                 )
+
+            if settings.research_article_fetch_enabled:
+                try:
+                    extracted = fetch_article(
+                        original_url,
+                        timeout_seconds=settings.research_article_fetch_timeout_seconds,
+                        max_bytes=settings.research_article_max_response_bytes,
+                        max_redirects=settings.research_article_max_redirects,
+                    )
+                except Exception:
+                    # A page parser or transport failure must not fail the research run.
+                    extracted = ArticleFetchResult(
+                        status="failed",
+                        article_text=None,
+                        extraction_method=None,
+                        fetched_at=datetime.now(UTC),
+                        error_code="unexpected_extraction_error",
+                    )
+                link.extraction_status = extracted.status
+                link.extraction_method = extracted.extraction_method
+                link.fetched_at = extracted.fetched_at
+                link.article_text = extracted.article_text
+                if extracted.article_text:
+                    db.add(
+                        EvidenceRecord(
+                            run_id=run.id,
+                            source_id=source.id,
+                            evidence_text=extracted.article_text,
+                            query=query,
+                            evidence_type="article_text",
+                            extraction_method=extracted.extraction_method or "unknown",
+                        )
+                    )
 
         run.status = "completed" if candidates else "no_results"
         run.completed_at = datetime.now(UTC)
