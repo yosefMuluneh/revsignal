@@ -93,7 +93,7 @@ _CATEGORY_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
 _NEGATIVE_PATTERN = re.compile(
     r"\b(delay(?:ed|s)?|slow(?:ed|s)?|stall(?:ed|s)?|declin(?:e|ed|es)|"
     r"cut(?:s)?|halt(?:ed|s)?|cancel(?:led|ed|s)?|miss(?:ed|es)?|"
-    r"weak(?:er|ness)?|not rushing|limited adoption|reduced)\b",
+    r"weak(?:er|ness)?|not rushing|limited adoption|limited by|may be limited|reduced)\b",
     re.I,
 )
 _POSITIVE_PATTERN = re.compile(
@@ -103,7 +103,11 @@ _POSITIVE_PATTERN = re.compile(
     r"scale(?:d|s)? up|record revenue|beat expectations)\b",
     re.I,
 )
-_SENTENCE_PATTERN = re.compile(r"[^.!?]+(?:[.!?]+(?=\s|$)|$)")
+_SENTENCE_PATTERN = re.compile(
+    r"[^.!?]+?(?:[.!?]+(?=\\s|$)|\\s+-\\s+|"
+    r"\\s+[A-Z][A-Z ,]{2,}\\s+—\\s+[A-Z][A-Z ,]{2,}\\s+—\\s+"
+    r"[A-Z][a-z]+\\s+\\d{1,2},\\s+\\d{4}\\s+—\\s+|$)"
+)
 _TRUNCATED_END_PATTERN = re.compile(
     r"""(?:\.{3,}|…|\[\s*\.\s*\.\s*\.\s*\])(?:["'”’）)\]]*)\s*$"""
 )
@@ -118,7 +122,7 @@ _NON_EVENT_PHRASES = re.compile(
     r"customers will benefit|our products are|focused on transforming industries|"
     r"working to solve tough customer problems|"
     r"the companies? (?:are|is) committed to|"
-    r"today, our partnership is stronger than ever)\b",
+    r"today, our partnership is stronger than ever|continued investment is evident)\b",
     re.I,
 )
 _EVENT_ACTION = re.compile(
