@@ -1,5 +1,5 @@
-import re
 from datetime import UTC, date, datetime, timedelta
+import re
 
 
 _RECENCY_PATTERN = re.compile(
