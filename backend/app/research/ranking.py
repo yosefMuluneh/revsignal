@@ -1,4 +1,4 @@
-from datetime import date, datetime, timedelta
+import datetime as dt
 
 
 _STOP_WORDS = {
@@ -28,7 +28,7 @@ def _requests_recent_information(objective: str) -> bool:
     )
 
 
-def parse_published_date(value: str | None, today: date) -> date | None:
+def parse_published_date(value: str | None, today: dt.date) -> dt.date | None:
     if not value:
         return None
     normalized = value.strip()
@@ -38,16 +38,16 @@ def parse_published_date(value: str | None, today: date) -> date | None:
         unit = parts[1].rstrip("s")
         if unit in {"day", "week", "month"}:
             days = amount * {"day": 1, "week": 7, "month": 30}[unit]
-            return today - timedelta(days=days)
+            return today - dt.timedelta(days=days)
 
     try:
-        return datetime.fromisoformat(normalized.replace("Z", "+00:00")).date()
+        return dt.datetime.fromisoformat(normalized.replace("Z", "+00:00")).date()
     except ValueError:
         pass
 
     for date_format in ("%b %d, %Y", "%B %d, %Y", "%d %b %Y", "%d %B %Y"):
         try:
-            return datetime.strptime(normalized, date_format).date()
+            return dt.datetime.strptime(normalized, date_format).date()
         except ValueError:
             continue
     return None
@@ -78,9 +78,9 @@ def score_search_result(
     result,
     company_name: str,
     objective: str,
-    today: date | None = None,
+    today: dt.date | None = None,
 ) -> float | None:
-    reference_date = today or date.today()
+    reference_date = today or dt.date.today()
     title = result.title or ""
     snippet = result.snippet or ""
     result_url = str(result.url)
@@ -104,7 +104,7 @@ def score_search_result(
 
     if _requests_recent_information(objective):
         published_date = parse_published_date(result.published_at, reference_date)
-        if published_date and published_date < reference_date - timedelta(days=365):
+        if published_date and published_date < reference_date - dt.timedelta(days=365):
             return None
 
     content_tokens = title_tokens | snippet_tokens
