@@ -217,6 +217,11 @@ def extract_signals(
         raw_sentence = match.group(0)
         leading = len(raw_sentence) - len(raw_sentence.lstrip())
         trailing_text = raw_sentence.rstrip()
+        # Search providers sometimes join a result headline and a separate
+        # page-preview fragment with a middle dot. Treat the headline as its
+        # own evidence claim; do not append the unrelated preview fragment.
+        if evidence_type == "search_snippet" and " · " in trailing_text:
+            trailing_text = trailing_text.split(" · ", maxsplit=1)[0].rstrip()
         sentence = trailing_text.strip()
         # Provider snippets often end mid-sentence. Keep a complete, actionable
         # lead clause when truncation follows a continuation marker.
