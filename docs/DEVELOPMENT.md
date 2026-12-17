@@ -1,49 +1,45 @@
-# Local Development
+# Development
 
-## Prerequisites
-- Git
+## Requirements
 - Python 3.11+
-- Node.js 22+
-- Docker Engine / Docker Desktop with Compose
+- Node.js 20+
+- Docker Engine and Docker Compose
+- Serper API key for live company research (optional for health checks and tests)
 
-## Configure environment
+## Start PostgreSQL
 From the repository root:
 ```bash
 cp .env.example .env
-```
-These are local defaults only. Never commit real credentials or a real `.env` file.
-
-## Start PostgreSQL
-```bash
 docker compose up -d db
-docker compose ps
 ```
-PostgreSQL is exposed on host port **5434** to reduce conflicts with a local PostgreSQL installation.
+The local database is exposed on port 5434.
 
-## Run the API
+## Backend
 ```bash
 cd backend
-python -m venv .venv
-source .venv/bin/activate  # PowerShell: .venv\\Scripts\\Activate.ps1
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -e ".[dev]"
+alembic upgrade head
+ruff check .
+pytest
 uvicorn app.main:app --reload --port 8000
 ```
-- Liveness: http://localhost:8000/health
-- Readiness (requires PostgreSQL): http://localhost:8000/health/ready
-- OpenAPI: http://localhost:8000/docs
 
-## Run the web client
-In another terminal:
+## Configure Serper
+Set `SERPER_API_KEY` in the repository-root `.env`. Never commit this file.
+
+## Start a research run
+```bash
+curl -X POST http://localhost:8000/api/v1/research-runs \
+  -H "Content-Type: application/json" \
+  -d '{"company_name":"Example Inc","domain":"example.com","objective":"recent product launches and expansion signals"}'
+```
+Inspect a run using `GET /api/v1/research-runs/{run_id}`. The response includes persisted sources and evidence snippets linked by `source_id`. Search snippets are raw provider evidence, not independently verified facts.
+
+## Frontend
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
-Open http://localhost:5173.
-
-## Run checks
-Backend: `cd backend && ruff check . && pytest`  
-Frontend: `cd frontend && npm run build`
-
-## Current limitations
-Authentication, research endpoints, agent execution, and application database tables are not implemented yet. The readiness endpoint checks database connectivity; liveness intentionally does not depend on external services.
