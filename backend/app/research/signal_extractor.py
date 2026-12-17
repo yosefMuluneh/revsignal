@@ -35,7 +35,7 @@ _CATEGORY_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
             r"(?:partnership|collaboration|alliance)|"
             r"(?:extend|renew|expand(?:ed|s|ing)?)\s+(?:their\s+)?"
             r"(?:strategic\s+)?partnership|"
-            r"joint venture|multi.year agreement|"
+            r"joint venture|multi.year agreement|power agreement|"
             r"sign(?:ed|s)\s+(?:a\s+)?(?:strategic\s+)?agreement)\b",
             re.I,
         ),
