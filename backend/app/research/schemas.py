@@ -43,7 +43,7 @@ class ResearchRunResponse(BaseModel):
     company_name: str
     domain: str | None
     objective: str
-    status: Literal["pending", "running", "completed", "failed"]
+    status: Literal["pending", "running", "completed", "no_results", "failed"]
     error_message: str | None
     started_at: datetime
     completed_at: datetime | None

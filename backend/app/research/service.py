@@ -26,10 +26,12 @@ def execute_research(
         queries = build_research_queries(
             run.company_name, run.domain, run.objective, settings.research_max_queries
         )
+        has_results = False
         for query in queries:
             for position, result in enumerate(
                 provider.search(query, settings.research_results_per_query), start=1
             ):
+                has_results = True
                 original_url = str(result.url)
                 canonical_url = canonicalize_url(original_url)
                 source = db.scalar(select(Source).where(Source.canonical_url == canonical_url))
@@ -78,7 +80,7 @@ def execute_research(
                                 extraction_method="provider_snippet",
                             )
                         )
-        run.status = "completed"
+        run.status = "completed" if has_results else "no_results"
         run.completed_at = datetime.now(UTC)
         db.commit()
     except SearchProviderError as exc:

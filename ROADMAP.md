@@ -30,12 +30,17 @@ FastAPI, PostgreSQL, React/Vite, migration scaffold, and CI. Merged in PR #7.
 
 ### Stage 2 — Research engine (current)
 - Search provider abstraction and Serper adapter.
-- Search result normalization, URL canonicalization, retrieval metadata.
+- Diversified company/domain and broader-web search queries.
+- A one-year search-engine date window when the objective explicitly requests recent/latest/current information.
+- Search result normalization, URL canonicalization, and retrieval metadata.
 - Source persistence and deduplication.
 - Evidence records with source references.
+- Explicit `no_results` outcome, distinct from provider failure.
 - Provider timeouts, bounded retries, and observable failure states.
 
-**Exit criteria:** company search starts through the API; source records persist and can be inspected; every evidence item references a source; provider failures are observable without corrupting run state.
+**Exit criteria:** company search starts through the API; source records persist and can be inspected; every evidence item references a source; empty searches return `no_results`; partial searches remain `completed`; provider failures are observable without corrupting run state.
+
+**Search limitation:** the date operator is a search-engine query hint, not verification of publication dates. Provider snippets and dates remain unverified source metadata, not confirmed company facts.
 
 ### Stage 3 — Autonomous agent
 LangGraph state/contracts, research planning, tool selection, bounded execution budgets, evidence sufficiency, targeted follow-up, checkpointing, cancellation, and traceability.
@@ -59,7 +64,7 @@ Record scope changes in `docs/PROJECT_LOG.md` with date, rationale, impact, deci
 | Stage | Status | Exit criteria |
 |---|---|---|
 | 1. Foundation | Complete | PR #7 merged; local verification and CI passed |
-| 2. Research engine | In progress | API search, persisted sources, source-linked evidence, observable failures |
+| 2. Research engine | In progress | API search, source-linked evidence, explicit empty-result state, observable failures |
 | 3. Autonomous agent | Not started | — |
 | 4. Intelligence generation | Not started | — |
 | 5. Product experience | Not started | — |
