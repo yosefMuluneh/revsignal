@@ -1,0 +1,105 @@
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+from typing import Any
+
+from sqlalchemy import (
+    JSON,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.db.base import Base
+
+
+class ResearchRun(Base):
+    __tablename__ = "research_runs"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    company_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    domain: Mapped[str | None] = mapped_column(String(253))
+    objective: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending")
+    error_message: Mapped[str | None] = mapped_column(Text)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    sources: Mapped[list[ResearchRunSource]] = relationship(
+        back_populates="run", cascade="all, delete-orphan"
+    )
+    evidence: Mapped[list[EvidenceRecord]] = relationship(
+        back_populates="run", cascade="all, delete-orphan"
+    )
+
+
+class Source(Base):
+    __tablename__ = "sources"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    canonical_url: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
+    url: Mapped[str] = mapped_column(Text, nullable=False)
+    title: Mapped[str | None] = mapped_column(Text)
+    snippet: Mapped[str | None] = mapped_column(Text)
+    domain: Mapped[str | None] = mapped_column(String(253))
+    published_at: Mapped[str | None] = mapped_column(String(100))
+    retrieved_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    provider: Mapped[str] = mapped_column(String(50), nullable=False)
+    provider_metadata: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    runs: Mapped[list[ResearchRunSource]] = relationship(back_populates="source")
+    evidence: Mapped[list[EvidenceRecord]] = relationship(back_populates="source")
+
+
+class ResearchRunSource(Base):
+    __tablename__ = "research_run_sources"
+    __table_args__ = (UniqueConstraint("run_id", "source_id", name="uq_run_source"),)
+    run_id: Mapped[str] = mapped_column(
+        ForeignKey("research_runs.id", ondelete="CASCADE"), primary_key=True
+    )
+    source_id: Mapped[str] = mapped_column(
+        ForeignKey("sources.id", ondelete="CASCADE"), primary_key=True
+    )
+    query: Mapped[str] = mapped_column(Text, nullable=False)
+    position: Mapped[int | None] = mapped_column(Integer)
+    url: Mapped[str | None] = mapped_column(Text)
+    title: Mapped[str | None] = mapped_column(Text)
+    snippet: Mapped[str | None] = mapped_column(Text)
+    published_at: Mapped[str | None] = mapped_column(String(100))
+    provider: Mapped[str | None] = mapped_column(String(50))
+    retrieved_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    relevance_score: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    article_text: Mapped[str | None] = mapped_column(Text)
+    extraction_status: Mapped[str | None] = mapped_column(String(40))
+    extraction_method: Mapped[str | None] = mapped_column(String(40))
+    extraction_error_code: Mapped[str | None] = mapped_column(String(80))
+    fetched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    run: Mapped[ResearchRun] = relationship(back_populates="sources")
+    source: Mapped[Source] = relationship(back_populates="runs")
+
+
+class EvidenceRecord(Base):
+    __tablename__ = "evidence_records"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    run_id: Mapped[str] = mapped_column(
+        ForeignKey("research_runs.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    source_id: Mapped[str] = mapped_column(
+        ForeignKey("sources.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    evidence_text: Mapped[str] = mapped_column(Text, nullable=False)
+    query: Mapped[str | None] = mapped_column(Text)
+    evidence_type: Mapped[str] = mapped_column(String(40), nullable=False, default="search_snippet")
+    extraction_method: Mapped[str] = mapped_column(
+        String(40), nullable=False, default="provider_snippet"
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    run: Mapped[ResearchRun] = relationship(back_populates="evidence")
+    source: Mapped[Source] = relationship(back_populates="evidence")
