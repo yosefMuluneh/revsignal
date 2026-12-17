@@ -100,3 +100,35 @@ def test_ignores_search_snippet_that_is_only_a_truncated_claim() -> None:
     )
 
     assert extract_signals(text, "search_snippet") == []
+
+
+
+def test_classifies_customer_adoption_expansion_over_partnership_context() -> None:
+    text = (
+        "Through the partnership, Wesfarmers will expand its adoption of "
+        "Microsoft's AI, data, and cloud technologies."
+    )
+
+    signals = extract_signals(text, "article_text")
+
+    assert len(signals) == 1
+    assert signals[0].category == "expansion"
+    assert signals[0].polarity == "positive"
+
+
+def test_classifies_power_agreement_as_partnership_with_neutral_polarity() -> None:
+    text = (
+        "Chevron signs 20-year power agreement with Microsoft for West Texas data center."
+    )
+
+    signals = extract_signals(text, "search_snippet")
+
+    assert len(signals) == 1
+    assert signals[0].category == "partnership"
+    assert signals[0].polarity == "neutral"
+
+
+def test_ignores_unicode_ellipsis_even_before_closing_quote() -> None:
+    text = "Microsoft and Mistral expand their strategic partnership for enterprises…”"
+
+    assert extract_signals(text, "search_snippet") == []
