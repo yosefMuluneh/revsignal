@@ -1,4 +1,5 @@
 import datetime as dt  # noqa: I001
+import re
 from urllib.parse import urlsplit
 
 
@@ -6,9 +7,9 @@ _SIGNAL_TERMS = {
     "acquire", "acquisition", "agreement", "announce", "announced", "announcement",
     "availability", "available", "contract", "deploy", "deployment", "expand",
     "expanded", "expansion", "facility", "growth", "invest", "investment",
-    "launch", "launched", "launching", "market", "opens", "opening", "partnership",
+    "launch", "launched", "launching", "opens", "opening", "partnership",
     "partnered", "partners", "release", "released", "rollout", "unveil", "unveiled",
-    "customer", "customers", "capacity", " datacenter", "data center",
+    "customer", "customers", "capacity", "datacenter", "data center",
 }
 _NOISE_TERMS = {
     "crash", "error", "fix", "issue", "login", "not working", "problem",
@@ -21,6 +22,19 @@ _SOCIAL_HOSTS = {
 _LOW_VALUE_PATHS = (
     "/events/", "/event/", "/recap", "/recaps", "/tag/", "/category/",
     "/topics/", "/topic/", "/archive", "/archives", "/search",
+)
+_LOW_VALUE_TITLE_PATTERNS = (
+    re.compile(r"\b(?:january|february|march|april|may|june|july|august|"
+               r"september|october|november|december)\s+20\d{2}\s+announcements?\b", re.I),
+    re.compile(r"\b(?:full\s+)?recap\b|\broundup\b|\bannouncements?\s+guide\b", re.I),
+    re.compile(r"\bturn\s+.+\s+announcements?\s+into\b", re.I),
+)
+_LOW_VALUE_SNIPPET_PHRASES = (
+    "announcements recap",
+    "full recap",
+    "highlights ai, agents, and platform updates",
+    "new capabilities, promotions, offers, markets, or changes to existing offers",
+    "benefits, designations, specializations, and incentives",
 )
 _STOP_WORDS = {
     "about", "across", "after", "and", "company", "for", "from", "into",
@@ -91,6 +105,18 @@ def _is_company_host(host: str, company_domain: str | None) -> bool:
     return bool(domain) and (host == domain or host.endswith("." + domain))
 
 
+def _is_low_value_page(title: str, snippet: str, path: str) -> bool:
+    normalized_title = " ".join(title.lower().split())
+    normalized_snippet = " ".join(snippet.lower().split())
+    if any(part in path for part in _LOW_VALUE_PATHS):
+        return True
+    if "/announcements/" in path and re.search(r"/20\d{2}-(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)", path):
+        return True
+    if any(pattern.search(normalized_title) for pattern in _LOW_VALUE_TITLE_PATTERNS):
+        return True
+    return any(phrase in normalized_snippet for phrase in _LOW_VALUE_SNIPPET_PHRASES)
+
+
 def score_search_result(
     result,
     company_name: str,
@@ -122,6 +148,8 @@ def score_search_result(
         return None
     if any(part in path for part in ("/answers/", "/questions/", "/support/")):
         return None
+    if _is_low_value_page(title, snippet, path):
+        return None
 
     if _requests_recent_information(objective):
         published_date = parse_published_date(result.published_at, reference_date)
@@ -145,20 +173,16 @@ def score_search_result(
         score -= 3.0
 
     if _is_company_host(host, company_domain):
-        score += 5.0
+        score += 2.5
     elif any(host == trusted or host.endswith("." + trusted) for trusted in (
-        "microsoft.com", "aboutamazon.com", "abc.xyz", "blog.google",
-        "apple.com", "newsroom.ibm.com", "ibm.com",
+        "aboutamazon.com", "abc.xyz", "blog.google", "apple.com",
+        "newsroom.ibm.com", "ibm.com",
     )):
-        score += 2.0
+        score += 1.5
 
-    if any(part in path for part in _LOW_VALUE_PATHS):
-        score -= 4.0
-    if any(term in combined for term in ("recap", "top sessions", "must-watch sessions")):
-        score -= 3.0
     if not result.published_at:
         score -= 1.0
     if noise_tokens & content_tokens:
         score -= 3.0
 
-    return score if score >= 4.0 else None
+    return score if score >= 5.0 else None
