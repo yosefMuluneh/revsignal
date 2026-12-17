@@ -136,6 +136,27 @@ def test_recovers_product_general_availability_from_snippet() -> None:
 
 
 
+def test_separates_search_result_headline_from_preview_fragment() -> None:
+    text = (
+        "Wesfarmers and Microsoft announce multi-year strategic partnership to "
+        "accelerate AI-powered innovation · Leading the shift to agentic commerce, "
+        "by exploring ..."
+    )
+
+    signals = extract_signals(text, "search_snippet")
+
+    assert len(signals) == 1
+    assert signals[0].category == "partnership"
+    assert signals[0].claim_text == (
+        "Wesfarmers and Microsoft announce multi-year strategic partnership to "
+        "accelerate AI-powered innovation"
+    )
+    assert signals[0].evidence_quote == signals[0].claim_text
+    assert text[signals[0].evidence_start : signals[0].evidence_end] == (
+        signals[0].evidence_quote
+    )
+
+
 def test_classifies_customer_adoption_expansion_over_partnership_context() -> None:
     text = (
         "Through the partnership, Wesfarmers will expand its adoption of "
