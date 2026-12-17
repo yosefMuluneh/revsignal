@@ -227,7 +227,7 @@ def extract_signals(
             assert truncated is not None
             prefix = sentence[: truncated.start()].rstrip(" ,;:-")
             prefix = re.sub(
-                r"\\s+(?:including|such as|for example|among others)$",
+                r"\s+(?:including|such as|for example|among others)$",
                 "",
                 prefix,
                 flags=re.I,
@@ -244,7 +244,7 @@ def extract_signals(
             continue
 
         start = match.start() + leading
-        end = match.start() + len(trailing_text)
+        end = start + len(sentence)
         normalized = " ".join(sentence.lower().split())
         dedupe_key = hashlib.sha256(normalized.encode("utf-8")).hexdigest()
         signals.append(
