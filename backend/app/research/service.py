@@ -45,8 +45,11 @@ def execute_research(
                     candidates[canonical_url] = candidate
 
         retrieved_at = datetime.now(UTC)
-        for canonical_url, (query, position, result, score) in sorted(
+        ranked_candidates = sorted(
             candidates.items(), key=lambda item: item[1][3], reverse=True
+        )
+        for source_index, (canonical_url, (query, position, result, score)) in enumerate(
+            ranked_candidates, start=1
         ):
             original_url = str(result.url)
             source = db.scalar(select(Source).where(Source.canonical_url == canonical_url))
@@ -90,7 +93,10 @@ def execute_research(
                     )
                 )
 
-            if settings.research_article_fetch_enabled:
+            if (
+                settings.research_article_fetch_enabled
+                and source_index <= settings.research_article_max_sources
+            ):
                 try:
                     extracted = fetch_article(
                         original_url,
@@ -122,6 +128,8 @@ def execute_research(
                             extraction_method=extracted.extraction_method or "unknown",
                         )
                     )
+            elif settings.research_article_fetch_enabled:
+                link.extraction_status = "skipped_limit"
 
         run.status = "completed" if candidates else "no_results"
         run.completed_at = datetime.now(UTC)
