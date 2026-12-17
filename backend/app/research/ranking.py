@@ -34,8 +34,17 @@ _CONCRETE_EVENT_PATTERNS = (
     re.compile(r"\bannounc(?:e|es|ed|ing)\b", re.I),
     re.compile(r"\blaunch(?:es|ed|ing)?\b", re.I),
     re.compile(r"\b(?:generally\s+available|made\s+available|now\s+available)\b", re.I),
-    re.compile(r"\b(?:sign(?:s|ed|ing)?|enter(?:s|ed|ing)\s+into)\s+(?:a\s+)?(?:multi[- ]year\s+)?(?:strategic\s+)?(?:agreement|partnership|contract)\b", re.I),
-    re.compile(r"\b(?:expand(?:s|ed|ing)?|extend(?:s|ed|ing)?)\s+(?:its\s+|their\s+)?(?:strategic\s+)?partnership\b", re.I),
+    re.compile(
+        r"\b(?:sign(?:s|ed|ing)?|enter(?:s|ed|ing)\s+into)\s+"
+        r"(?:a\s+)?(?:multi[- ]year\s+)?(?:strategic\s+)?"
+        r"(?:agreement|partnership|contract)\b",
+        re.I,
+    ),
+    re.compile(
+        r"\b(?:expand(?:s|ed|ing)?|extend(?:s|ed|ing)?)\s+"
+        r"(?:its\s+|their\s+)?(?:strategic\s+)?partnership\b",
+        re.I,
+    ),
     re.compile(r"\b(?:will\s+build|building|opens?|opening|invest(?:s|ed|ing)\s+\$?\d)\b", re.I),
 )
 _LOW_VALUE_SNIPPET_PHRASES = (
@@ -172,7 +181,10 @@ def score_search_result(
     if "/news/live/" in path or "/live-blog/" in path:
         return None
     # Homepage/search landing pages are unstable containers, not article evidence.
-    if path.rstrip("/") in {"", "/home", "/index", "/index.html"}:
+    normalized_path = path.rstrip("/")
+    if normalized_path in {"", "/home", "/index", "/index.html"}:
+        return None
+    if normalized_path.rsplit("/", maxsplit=1)[-1] in {"home", "index", "index.html"}:
         return None
     if _is_low_value_page(title, snippet, path):
         return None
