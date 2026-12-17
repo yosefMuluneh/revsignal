@@ -47,6 +47,9 @@ class SourceResponse(BaseModel):
     query: str
     position: int | None
     relevance_score: float
+    extraction_status: str | None = None
+    extraction_method: str | None = None
+    fetched_at: datetime | None = None
 
 
 class ResearchRunResponse(BaseModel):
