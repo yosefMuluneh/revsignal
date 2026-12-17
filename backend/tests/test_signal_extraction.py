@@ -93,13 +93,46 @@ def test_ignores_truncated_provider_excerpt_but_keeps_complete_sentence() -> Non
     )
 
 
-def test_ignores_search_snippet_that_is_only_a_truncated_claim() -> None:
+def test_recovers_complete_customer_adoption_claim_before_snippet_truncation() -> None:
     text = (
         "Through the partnership, Wesfarmers will expand its adoption of Microsoft's "
         "AI, data, and cloud technologies including the Microsoft Cloud, Azure OpenAI ..."
     )
 
-    assert extract_signals(text, "search_snippet") == []
+    signals = extract_signals(text, "search_snippet")
+
+    assert len(signals) == 1
+    assert signals[0].category == "expansion"
+    assert signals[0].claim_text.endswith("AI, data, and cloud technologies")
+    assert text[signals[0].evidence_start : signals[0].evidence_end] == (
+        signals[0].evidence_quote
+    )
+
+
+def test_recovers_manulife_quantified_copilot_deployment_from_snippet() -> None:
+    text = (
+        "Manulife will expand deployment of Microsoft 365 Copilot to more than "
+        "30,000 employees ..."
+    )
+
+    signals = extract_signals(text, "search_snippet")
+
+    assert len(signals) == 1
+    assert signals[0].category == "expansion"
+    assert "30,000 employees" in signals[0].claim_text
+
+
+def test_recovers_product_general_availability_from_snippet() -> None:
+    text = (
+        "On March 9, 2026, we introduced Microsoft 365 E7 and announced general "
+        "availability of Microsoft 365 E7 and Microsoft Agent 365 on May 1, ..."
+    )
+
+    signals = extract_signals(text, "search_snippet")
+
+    assert len(signals) == 1
+    assert signals[0].category == "product_launch"
+    assert "general availability" in signals[0].claim_text
 
 
 
@@ -116,7 +149,7 @@ def test_classifies_customer_adoption_expansion_over_partnership_context() -> No
     assert signals[0].polarity == "positive"
 
 
-def test_classifies_power_agreement_as_partnership_with_neutral_polarity() -> None:
+def test_classifies_data_center_power_agreement_as_capacity_with_neutral_polarity() -> None:
     text = (
         "Chevron signs 20-year power agreement with Microsoft for West Texas data center."
     )
@@ -124,7 +157,7 @@ def test_classifies_power_agreement_as_partnership_with_neutral_polarity() -> No
     signals = extract_signals(text, "search_snippet")
 
     assert len(signals) == 1
-    assert signals[0].category == "partnership"
+    assert signals[0].category == "capacity"
     assert signals[0].polarity == "neutral"
 
 
