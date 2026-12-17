@@ -92,8 +92,7 @@ def fetch_article(
                         or content_type.startswith("application/xhtml+xml")
                     ):
                         return ArticleFetchResult(
-                            "unsupported_content_type", None, None, fetched_at,
-                            "not_html",
+                            "unsupported_content_type", None, None, fetched_at, "not_html"
                         )
 
                     chunks: list[bytes] = []
@@ -129,7 +128,23 @@ def fetch_article(
 
     except ValueError as exc:
         return ArticleFetchResult("blocked", None, None, fetched_at, str(exc))
-    except (httpx.HTTPError, OSError, UnicodeError):
-        return ArticleFetchResult("failed", None, None, fetched_at, "fetch_error")
+    except httpx.TimeoutException:
+        return ArticleFetchResult("failed", None, None, fetched_at, "timeout")
+    except httpx.HTTPStatusError as exc:
+        return ArticleFetchResult(
+            "failed",
+            None,
+            None,
+            fetched_at,
+            f"http_status_{exc.response.status_code}",
+        )
+    except httpx.ConnectError:
+        return ArticleFetchResult("failed", None, None, fetched_at, "connection_error")
+    except httpx.RequestError:
+        return ArticleFetchResult("failed", None, None, fetched_at, "request_error")
+    except UnicodeError:
+        return ArticleFetchResult("failed", None, None, fetched_at, "decode_error")
+    except OSError:
+        return ArticleFetchResult("failed", None, None, fetched_at, "network_error")
 
     return ArticleFetchResult("failed", None, None, fetched_at, "fetch_failed")
