@@ -56,7 +56,7 @@ _CATEGORY_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
             r"\b(?:build|built|building|construct(?:ed|ing)?|"
             r"add(?:ed|ing)?|increase(?:d|s|ing)?)\b.{0,100}\b"
             r"(?:data ?cent(?:er|re)|compute|power|manufacturing)\s+capacity\b|"
-            r"\b(capacity addition|megawatt|gigawatt|"
+            r"\b(capacity additions?|megawatt|gigawatt|"
             r"data ?cent(?:er|re) campus|power supply agreement)\b",
             re.I,
         ),
@@ -127,7 +127,8 @@ _EVENT_ACTION = re.compile(
     r"deploy(?:s|ed|ing)?|adopt(?:s|ed|ing)?|select(?:s|ed|ing)?|"
     r"sign(?:s|ed|ing)?|award(?:s|ed|ing)?|invest(?:s|ed|ing|ment)?|"
     r"build(?:s|ing)?|built|construct(?:s|ed|ing)?|"
-    r"scale(?:s|d|ing)?|increase(?:s|d|ing)?|deepen(?:s|ed|ing)?|"
+    r"scale(?:s|d|ing)?|increase(?:s|d|ing)?|add(?:s|ed|ing)?|"
+    r"deepen(?:s|ed|ing)?|expect(?:s|ed|ing)?|generally available|made available|"
     r"grow(?:s|n|ing)?|achiev(?:e|ed|es|ing))\b",
     re.I,
 )
@@ -157,7 +158,11 @@ def _is_non_event(sentence: str) -> bool:
     normalized = " ".join(sentence.split())
     if _NON_EVENT_PREFIX.search(normalized) or _NON_EVENT_PHRASES.search(normalized):
         return True
-    if re.search(r"\breleased experience also includes\b|\bfeatures are introduced using a safe deployment model\b", normalized, re.I):
+    if re.search(
+        r"\breleased experience also includes\b|\bfeatures are introduced using a safe deployment model\b",
+        normalized,
+        re.I,
+    ):
         return True
     # Headings and date-only release-note labels are not business events.
     if re.match(r"^(?:about\s+|december\s+\d{1,2},?\s+20\d{2}|"
