@@ -1,10 +1,10 @@
 from datetime import UTC, date, datetime, timedelta
-import re
+from re import IGNORECASE, compile
 
 
-_RECENCY_PATTERN = re.compile(
+_RECENCY_PATTERN = compile(
     r"\b(recent|latest|current|last\s+(?:12\s+months|year)|this\s+year)\b",
-    re.IGNORECASE,
+    IGNORECASE,
 )
 
 
