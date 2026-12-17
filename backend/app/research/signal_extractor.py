@@ -34,7 +34,7 @@ _CATEGORY_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
             r"\b(?:announc(?:e|ed|es|ing)|extend(?:s|ed|ing)?|"
             r"renew(?:s|ed|ing)?|expand(?:s|ed|ing)?)\b.{0,100}"
             r"\b(?:strategic\s+)?partnership\b|"
-            r"\b(joint venture|multi.year agreement|power agreement)\b",
+            r"\b(joint venture|multi.year agreement)\b",
             re.I,
         ),
     ),
@@ -57,7 +57,8 @@ _CATEGORY_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
             r"add(?:ed|ing)?|increase(?:d|s|ing)?)\b.{0,100}\b"
             r"(?:data ?cent(?:er|re)|compute|power|manufacturing)\s+capacity\b|"
             r"\b(capacity additions?|megawatt|gigawatt|"
-            r"data ?cent(?:er|re) campus|power supply agreement)\b",
+            r"data ?cent(?:er|re) campus|power supply agreement|"
+            r"power agreement(?=.{0,80}data ?cent(?:er|re)))\b",
             re.I,
         ),
     ),
@@ -83,7 +84,7 @@ _CATEGORY_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
         re.compile(
             r"\b(launch(?:ed|es|ing)?|unveil(?:ed|s)?|"
             r"introduc(?:e|ed|es|ing)|release(?:d|s|ing)|"
-            r"generally available|made available|roll(?:ed)? out)\b",
+            r"generally available|general availability|made available|roll(?:ed)? out)\b",
             re.I,
         ),
     ),
@@ -96,7 +97,7 @@ _NEGATIVE_PATTERN = re.compile(
     re.I,
 )
 _POSITIVE_PATTERN = re.compile(
-    r"\b(launch(?:ed|es)?|generally available|made available|"
+    r"\b(launch(?:ed|es)?|generally available|general availability|made available|"
     r"unveil(?:ed|s)?|release(?:d|s)?|expand(?:ed|s)?|growth|grew|"
     r"increase(?:d|s)?|deploy(?:ed|s)?|adopt(?:ed|s)?|"
     r"scale(?:d|s)? up|record revenue|beat expectations)\b",
@@ -128,7 +129,8 @@ _EVENT_ACTION = re.compile(
     r"sign(?:s|ed|ing)?|award(?:s|ed|ing)?|invest(?:s|ed|ing|ment)?|"
     r"build(?:s|ing)?|built|construct(?:s|ed|ing)?|"
     r"scale(?:s|d|ing)?|increase(?:s|d|ing)?|add(?:s|ed|ing)?|"
-    r"deepen(?:s|ed|ing)?|expect(?:s|ed|ing)?|generally available|made available|"
+    r"deepen(?:s|ed|ing)?|expect(?:s|ed|ing)?|generally available|"
+    r"general availability|made available|"
     r"grow(?:s|n|ing)?|achiev(?:e|ed|es|ing))\b",
     re.I,
 )
@@ -216,8 +218,24 @@ def extract_signals(
         leading = len(raw_sentence) - len(raw_sentence.lstrip())
         trailing_text = raw_sentence.rstrip()
         sentence = trailing_text.strip()
+        # Provider snippets often end mid-sentence. Keep a complete, actionable
+        # lead clause when truncation follows a continuation marker.
         if _TRUNCATED_END_PATTERN.search(sentence):
-            continue
+            if evidence_type != "search_snippet":
+                continue
+            truncated = _TRUNCATED_END_PATTERN.search(sentence)
+            assert truncated is not None
+            prefix = sentence[: truncated.start()].rstrip(" ,;:-")
+            prefix = re.sub(
+                r"\\s+(?:including|such as|for example|among others)$",
+                "",
+                prefix,
+                flags=re.I,
+            ).rstrip(" ,;:-")
+            if len(prefix) < 35 or not _EVENT_ACTION.search(prefix):
+                continue
+            sentence = prefix
+            end = match.start() + leading + len(sentence)
         if len(sentence) < 35 or _is_non_event(sentence):
             continue
 
