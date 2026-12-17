@@ -3,9 +3,10 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
+from app.api.routes.research import to_response
 from app.core.config import Settings
 from app.db.base import Base
-from app.db.models import EvidenceRecord, Source
+from app.db.models import EvidenceRecord, ResearchRunSource, Source
 from app.research.providers import SearchProviderError
 from app.research.schemas import ResearchRequest, SourceResult
 from app.research.service import execute_research
@@ -32,8 +33,9 @@ class FakeProvider:
         return [
             SourceResult(
                 url="https://www.example.com/company?utm_source=search",
-                title="Example company",
+                title="Example company announces product launch",
                 snippet="Example launched a new product.",
+                published_at="Dec 10, 2026",
             )
         ]
 
@@ -66,11 +68,17 @@ def test_research_persists_deduplicated_sources_and_linked_evidence(db_session: 
     run = run_research(db_session, FakeProvider())
     sources = db_session.scalars(select(Source)).all()
     evidence = db_session.scalars(select(EvidenceRecord)).all()
+    links = db_session.scalars(select(ResearchRunSource)).all()
 
     assert run.status == "completed"
     assert len(sources) == 1
+    assert len(links) == 1
     assert len(evidence) == 1
     assert evidence[0].source_id == sources[0].id
+    assert evidence[0].evidence_text == links[0].snippet
+    assert evidence[0].query == links[0].query
+    assert links[0].retrieved_at is not None
+    assert links[0].relevance_score > 0
 
 
 def test_research_marks_empty_search_as_no_results(db_session: Session) -> None:
@@ -88,8 +96,9 @@ def test_research_marks_empty_search_as_no_results(db_session: Session) -> None:
 def test_research_completes_when_some_queries_return_results(db_session: Session) -> None:
     result = SourceResult(
         url="https://news.example.org/acme-launch",
-        title="Example launch",
-        snippet="Example announced a product.",
+        title="Example Inc announces product launch",
+        snippet="Example Inc announced a new product.",
+        published_at="Dec 10, 2026",
     )
     provider = FakeProvider(results_by_call={2: [result]})
 
@@ -99,6 +108,79 @@ def test_research_completes_when_some_queries_return_results(db_session: Session
     assert provider.calls == 4
     assert len(run.sources) == 1
     assert len(run.evidence) == 1
+
+
+def test_irrelevant_only_results_produce_no_results(db_session: Session) -> None:
+    irrelevant = SourceResult(
+        url="https://learn.microsoft.com/en-us/answers/questions/123",
+        title="Teams app not working",
+        snippet="A user reports a support error.",
+        published_at="Dec 10, 2026",
+    )
+    run = run_research(db_session, FakeProvider(results_by_call={1: [irrelevant]}))
+
+    assert run.status == "no_results"
+    assert run.sources == []
+    assert run.evidence == []
+
+
+def test_best_duplicate_observation_is_used_for_source_and_evidence(db_session: Session) -> None:
+    generic = SourceResult(
+        url="https://news.example.org/acme",
+        title="Example Inc",
+        snippet="Read about Example Inc.",
+        published_at="Dec 10, 2026",
+    )
+    announcement = SourceResult(
+        url="https://news.example.org/acme?utm_source=search",
+        title="Example Inc announces product launch",
+        snippet="Example Inc announced a new product launch.",
+        published_at="Dec 10, 2026",
+    )
+    provider = FakeProvider(results_by_call={1: [generic], 2: [announcement]})
+
+    run = run_research(db_session, provider)
+
+    assert len(run.sources) == 1
+    assert len(run.evidence) == 1
+    link = run.sources[0]
+    evidence = run.evidence[0]
+    assert link.title == announcement.title
+    assert link.snippet == announcement.snippet
+    assert evidence.evidence_text == link.snippet
+    assert evidence.query == link.query
+
+
+def test_reused_global_source_has_fresh_run_specific_metadata(db_session: Session) -> None:
+    first = run_research(db_session, FakeProvider())
+    global_source = db_session.scalar(select(Source))
+    original_global_retrieved_at = global_source.retrieved_at
+
+    changed_result = SourceResult(
+        url="https://www.example.com/company",
+        title="Example Inc announces major expansion",
+        snippet="Example Inc announced a major market expansion.",
+        published_at="Dec 15, 2026",
+    )
+    second = run_research(db_session, FakeProvider(results_by_call={1: [changed_result]}))
+    second_link = second.sources[0]
+
+    assert len(db_session.scalars(select(Source)).all()) == 1
+    assert second_link.source_id == global_source.id
+    assert second_link.title == changed_result.title
+    assert second_link.snippet == changed_result.snippet
+    assert second_link.retrieved_at >= first.sources[0].retrieved_at
+    assert global_source.retrieved_at == original_global_retrieved_at
+
+
+def test_run_response_uses_run_specific_source_snapshot(db_session: Session) -> None:
+    run = run_research(db_session, FakeProvider())
+    response = to_response(run)
+
+    assert response["sources"][0]["snippet"] == run.sources[0].snippet
+    assert response["sources"][0]["retrieved_at"] == run.sources[0].retrieved_at
+    assert response["sources"][0]["query"] == run.sources[0].query
+    assert response["evidence"][0]["evidence_text"] == response["sources"][0]["snippet"]
 
 
 def test_provider_failure_marks_run_failed_and_rolls_back_partial_data(

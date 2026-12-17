@@ -33,7 +33,7 @@ def test_query_builder_uses_domain_scope_then_broadens_search() -> None:
     assert all("site:acme.com" not in query for query in queries[1:])
 
 
-def test_recent_objective_adds_a_one_year_search_window() -> None:
+def test_recent_objective_adds_date_window_to_every_query() -> None:
     queries = build_research_queries(
         "Acme",
         "acme.com",
@@ -42,9 +42,8 @@ def test_recent_objective_adds_a_one_year_search_window() -> None:
         today=date(2026, 12, 17),
     )
 
-    assert "after:2025-12-17" in queries[0]
-    assert "after:2025-12-17" in queries[1]
-    assert "after:" not in queries[2]
+    assert len(queries) == 4
+    assert all("after:2025-12-17" in query for query in queries)
 
 
 def test_query_builder_respects_limit_without_domain() -> None:
