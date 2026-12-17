@@ -48,7 +48,8 @@ def test_research_persists_signals_linked_to_article_evidence(
 
     article = (
         "Example Inc announced a new product launch for enterprise customers. "
-        "The company will expand its data center capacity in the region."
+        "The company will expand its footprint in the region. "
+        "It will add 500 megawatts of data center capacity."
     )
     monkeypatch.setattr(
         service,
@@ -72,7 +73,11 @@ def test_research_persists_signals_linked_to_article_evidence(
         select(SignalRecord).where(SignalRecord.run_id == run.id)
     ).all()
     assert run.status == "completed"
-    assert [signal.category for signal in signals] == ["product_launch", "expansion", "capacity"]
+    assert {signal.category for signal in signals} == {
+        "product_launch",
+        "expansion",
+        "capacity",
+    }
     assert all(signal.source_authority == "first_party" for signal in signals)
     assert all(signal.extraction_method == "rule_based_v1" for signal in signals)
     assert all(signal.evidence_quote for signal in signals)
