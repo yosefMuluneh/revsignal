@@ -158,6 +158,8 @@ def _is_non_event(sentence: str) -> bool:
     normalized = " ".join(sentence.split())
     if _NON_EVENT_PREFIX.search(normalized) or _NON_EVENT_PHRASES.search(normalized):
         return True
+    if re.search(r"\\breleased experience also includes\\b|\\bfeatures are introduced using a safe deployment model\\b", normalized, re.I):
+        return True
     # Headings and date-only release-note labels are not business events.
     if re.match(r"^(?:about\s+|december\s+\d{1,2},?\s+20\d{2}|"
                 r"january\s+\d{1,2},?\s+20\d{2})", normalized, re.I):
