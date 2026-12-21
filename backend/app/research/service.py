@@ -14,6 +14,70 @@ from app.research.schemas import ResearchRequest, SourceResult
 from app.research.signal_extractor import classify_source_authority, extract_signals
 
 
+def _merge_source_records(
+    db: Session,
+    source: Source,
+    existing: Source,
+    current_link: ResearchRunSource,
+) -> tuple[Source, ResearchRunSource]:
+    """Merge a resolved source into its canonical record without losing references."""
+    duplicate_link = db.scalar(
+        select(ResearchRunSource).where(
+            ResearchRunSource.run_id == current_link.run_id,
+            ResearchRunSource.source_id == existing.id,
+        )
+    )
+    if duplicate_link is not None:
+        # Keep the better/latest run snapshot while preserving its primary key.
+        duplicate_link.query = current_link.query
+        duplicate_link.position = current_link.position
+        duplicate_link.url = current_link.url
+        duplicate_link.title = current_link.title
+        duplicate_link.snippet = current_link.snippet
+        duplicate_link.published_at = current_link.published_at
+        duplicate_link.provider = current_link.provider
+        duplicate_link.retrieved_at = current_link.retrieved_at
+        duplicate_link.relevance_score = current_link.relevance_score
+        duplicate_link.article_text = current_link.article_text
+        duplicate_link.extraction_status = current_link.extraction_status
+        duplicate_link.extraction_method = current_link.extraction_method
+        duplicate_link.extraction_error_code = current_link.extraction_error_code
+        duplicate_link.fetched_at = current_link.fetched_at
+        db.delete(current_link)
+        current_link = duplicate_link
+    else:
+        current_link.source_id = existing.id
+
+    evidence_rows = db.scalars(
+        select(EvidenceRecord).where(EvidenceRecord.source_id == source.id)
+    ).all()
+    for evidence in evidence_rows:
+        evidence.source_id = existing.id
+
+    old_signals = db.scalars(
+        select(SignalRecord).where(SignalRecord.source_id == source.id)
+    ).all()
+    for signal in old_signals:
+        duplicate_signal = db.scalar(
+            select(SignalRecord).where(
+                SignalRecord.run_id == signal.run_id,
+                SignalRecord.source_id == existing.id,
+                SignalRecord.dedupe_key == signal.dedupe_key,
+            )
+        )
+        if duplicate_signal is not None:
+            # The canonical source already has the same claim. Keep its existing
+            # signal and evidence reference; the old evidence row is retained.
+            db.delete(signal)
+        else:
+            signal.source_id = existing.id
+
+    db.flush()
+    db.delete(source)
+    db.flush()
+    return existing, current_link
+
+
 def _extract_run_signals(db: Session, run: ResearchRun) -> None:
     evidence_records = db.scalars(
         select(EvidenceRecord).where(EvidenceRecord.run_id == run.id)
@@ -168,6 +232,15 @@ def execute_research(
                         )
                         if existing is None:
                             source.canonical_url = resolved_canonical
+                        else:
+                            source, link = _merge_source_records(
+                                db, source, existing, link
+                            )
+                            source.url = final_url
+                            source.domain = final_domain
+                            source.title = result.title or source.title
+                            source.snippet = result.snippet or source.snippet
+                            source.published_at = result.published_at or source.published_at
                 link.extraction_status = extracted.status
                 link.extraction_method = extracted.extraction_method
                 link.extraction_error_code = extracted.error_code
