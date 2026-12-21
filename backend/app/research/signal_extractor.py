@@ -85,7 +85,7 @@ _CATEGORY_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
         re.compile(
             r"\b(launch(?:ed|es|ing)?|unveil(?:ed|s)?|"
             r"introduc(?:e|ed|es|ing)|release(?:d|s|ing)|"
-            r"generally available|general availability|made available|roll(?:ed)? out)\b",
+            r"generally available|general availability|made available|now available|installed by default|roll(?:ed)? out)\b",
             re.I,
         ),
     ),
