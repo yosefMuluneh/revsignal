@@ -257,6 +257,14 @@ def extract_signals(
                     prefix,
                     re.I,
                 )
+                # A location-led continuation such as "In Pecos, Texas, we..."
+                # depends on the missing headline for the identity of "we";
+                # it is not a self-contained claim and should not be recovered.
+                or re.match(
+                    r"^(?:in|at|near|across|within)\\b.{0,80}\\b(?:we|our)\\b",
+                    prefix,
+                    re.I,
+                )
             ):
                 continue
             sentence = prefix
