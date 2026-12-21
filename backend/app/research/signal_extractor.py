@@ -136,7 +136,7 @@ _EVENT_ACTION = re.compile(
     r"build(?:s|ing)?|built|construct(?:s|ed|ing)?|"
     r"scale(?:s|d|ing)?|increase(?:s|d|ing)?|add(?:s|ed|ing)?|"
     r"deepen(?:s|ed|ing)?|expect(?:s|ed|ing)?|generally available|"
-    r"general availability|made available|"
+    r"general availability|made available|now available|installed by default|"
     r"grow(?:s|n|ing)?|achiev(?:e|ed|es|ing))\b",
     re.I,
 )
