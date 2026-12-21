@@ -30,50 +30,72 @@ def _merge_source_records(
     run_id = current_link.run_id
     old_source_id = source.id
 
-    duplicate_link = db.scalar(
-        select(ResearchRunSource).where(
-            ResearchRunSource.run_id == run_id,
-            ResearchRunSource.source_id == existing.id,
-        )
+    # A globally deduplicated source can have links from many historical runs.
+    # Reconcile every one, not only the link created by the current research run.
+    old_links = db.scalars(
+        select(ResearchRunSource).where(ResearchRunSource.source_id == old_source_id)
+    ).all()
+    snapshot_fields = (
+        "query",
+        "position",
+        "url",
+        "title",
+        "snippet",
+        "published_at",
+        "provider",
+        "retrieved_at",
+        "relevance_score",
     )
-    if duplicate_link is not None:
-        for field in (
-            "query",
-            "position",
-            "url",
-            "title",
-            "snippet",
-            "published_at",
-            "provider",
-            "retrieved_at",
-            "relevance_score",
-            "article_text",
-            "extraction_status",
-            "extraction_method",
-            "extraction_error_code",
-            "fetched_at",
-        ):
-            setattr(duplicate_link, field, getattr(current_link, field))
-        db.flush()
-        db.execute(
-            delete(ResearchRunSource.__table__).where(
-                ResearchRunSource.run_id == run_id,
-                ResearchRunSource.source_id == old_source_id,
+    extraction_fields = (
+        "article_text",
+        "extraction_status",
+        "extraction_method",
+        "extraction_error_code",
+        "fetched_at",
+    )
+
+    for old_link in old_links:
+        duplicate_link = db.scalar(
+            select(ResearchRunSource).where(
+                ResearchRunSource.run_id == old_link.run_id,
+                ResearchRunSource.source_id == existing.id,
             )
         )
-        db.expunge(current_link)
-    else:
-        # source_id is part of this table's composite primary key. A Core UPDATE
-        # avoids leaving the ORM identity map keyed by the obsolete composite key.
-        db.execute(
-            update(ResearchRunSource.__table__)
-            .where(
-                ResearchRunSource.run_id == run_id,
-                ResearchRunSource.source_id == old_source_id,
+        if duplicate_link is not None:
+            old_is_newer = old_link.retrieved_at >= duplicate_link.retrieved_at
+            if old_is_newer:
+                for field in snapshot_fields:
+                    setattr(duplicate_link, field, getattr(old_link, field))
+
+            # Never discard an extracted article in favor of a newer snippet-only
+            # observation. Prefer the article text when only one side has it.
+            copy_extraction = bool(old_link.article_text) and (
+                not duplicate_link.article_text or old_is_newer
             )
-            .values(source_id=existing.id)
-        )
-        db.expunge(current_link)
+            if copy_extraction or (
+                old_is_newer and not duplicate_link.article_text
+            ):
+                for field in extraction_fields:
+                    setattr(duplicate_link, field, getattr(old_link, field))
+            db.flush()
+            db.execute(
+                delete(ResearchRunSource.__table__).where(
+                    ResearchRunSource.run_id == old_link.run_id,
+                    ResearchRunSource.source_id == old_source_id,
+                )
+            )
+        else:
+            # source_id is part of this table's composite primary key. A Core
+            # UPDATE avoids retaining an ORM identity keyed by the old primary key.
+            db.execute(
+                update(ResearchRunSource.__table__)
+                .where(
+                    ResearchRunSource.run_id == old_link.run_id,
+                    ResearchRunSource.source_id == old_source_id,
+                )
+                .values(source_id=existing.id)
+            )
+        db.expunge(old_link)
 
     old_signals = db.scalars(
         select(SignalRecord).where(SignalRecord.source_id == old_source_id)
