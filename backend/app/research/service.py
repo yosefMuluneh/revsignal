@@ -20,23 +20,23 @@ def _merge_source_records(
     existing: Source,
     current_link: ResearchRunSource,
 ) -> tuple[Source, ResearchRunSource]:
-    """Consolidate duplicate source rows without ORM parent-delete side effects.
+    """Consolidate duplicate sources without ORM parent-delete side effects.
 
-    Source relationships intentionally have no delete cascade. Session.delete(source)
-    would therefore try to NULL non-null child foreign keys. Repoint dependent rows
-    with SQL UPDATE statements, then delete the obsolete source with Core DML.
+    The source relationships have no delete cascade. Session.delete(source) would
+    therefore NULL non-null child foreign keys. Repoint dependent rows with Core DML,
+    detach objects whose composite keys change, and delete the obsolete source row.
     """
-    # Persist the snippet evidence and run-link created immediately before this call.
     db.flush()
+    run_id = current_link.run_id
+    old_source_id = source.id
 
     duplicate_link = db.scalar(
         select(ResearchRunSource).where(
-            ResearchRunSource.run_id == current_link.run_id,
+            ResearchRunSource.run_id == run_id,
             ResearchRunSource.source_id == existing.id,
         )
     )
     if duplicate_link is not None:
-        # Keep the current run's latest observation on the already-existing link.
         for field in (
             "query",
             "position",
@@ -56,24 +56,27 @@ def _merge_source_records(
             setattr(duplicate_link, field, getattr(current_link, field))
         db.flush()
         db.execute(
-            delete(ResearchRunSource).where(
-                ResearchRunSource.run_id == current_link.run_id,
-                ResearchRunSource.source_id == source.id,
+            delete(ResearchRunSource.__table__).where(
+                ResearchRunSource.run_id == run_id,
+                ResearchRunSource.source_id == old_source_id,
             )
         )
-        current_link = duplicate_link
+        db.expunge(current_link)
     else:
+        # source_id is part of this table's composite primary key. A Core UPDATE
+        # avoids leaving the ORM identity map keyed by the obsolete composite key.
         db.execute(
-            update(ResearchRunSource)
+            update(ResearchRunSource.__table__)
             .where(
-                ResearchRunSource.run_id == current_link.run_id,
-                ResearchRunSource.source_id == source.id,
+                ResearchRunSource.run_id == run_id,
+                ResearchRunSource.source_id == old_source_id,
             )
             .values(source_id=existing.id)
         )
+        db.expunge(current_link)
 
     old_signals = db.scalars(
-        select(SignalRecord).where(SignalRecord.source_id == source.id)
+        select(SignalRecord).where(SignalRecord.source_id == old_source_id)
     ).all()
     duplicate_signal_ids: list[str] = []
     for signal in old_signals:
@@ -87,29 +90,36 @@ def _merge_source_records(
         if duplicate_signal_id is not None:
             duplicate_signal_ids.append(signal.id)
 
-    # Preserve the canonical copy of a repeated claim; its evidence remains intact.
     if duplicate_signal_ids:
         db.execute(
-            delete(SignalRecord).where(SignalRecord.id.in_(duplicate_signal_ids))
+            delete(SignalRecord.__table__).where(
+                SignalRecord.id.in_(duplicate_signal_ids)
+            )
         )
 
     db.execute(
-        update(EvidenceRecord)
-        .where(EvidenceRecord.source_id == source.id)
+        update(EvidenceRecord.__table__)
+        .where(EvidenceRecord.source_id == old_source_id)
         .values(source_id=existing.id)
     )
-    signal_update = update(SignalRecord).where(SignalRecord.source_id == source.id)
+    signal_update = update(SignalRecord.__table__).where(
+        SignalRecord.source_id == old_source_id
+    )
     if duplicate_signal_ids:
         signal_update = signal_update.where(
             SignalRecord.id.not_in(duplicate_signal_ids)
         )
     db.execute(signal_update.values(source_id=existing.id))
 
-    # Avoid Session.delete(): its default relationship handling can NULL child FKs.
-    db.execute(delete(Source).where(Source.id == source.id))
+    # Core DELETE bypasses ORM relationship synchronization and its implicit SET NULL.
+    db.expunge(source)
+    db.execute(delete(Source.__table__).where(Source.id == old_source_id))
     db.expire_all()
-    return existing, current_link
 
+    merged_link = db.get(ResearchRunSource, (run_id, existing.id))
+    if merged_link is None:
+        raise RuntimeError("Canonical source merge did not preserve its run link.")
+    return existing, merged_link
 
 def _extract_run_signals(db: Session, run: ResearchRun) -> None:
     evidence_records = db.scalars(
