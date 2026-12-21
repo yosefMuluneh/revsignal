@@ -204,7 +204,7 @@ def _category(sentence: str) -> str | None:
     # A land/site purchase is a capital allocation event even when framed as
     # part of a broader geographic expansion in the same sentence.
     if re.search(
-        r"\\b(?:purchase(?:d|s|ing)?|acquir(?:e|ed|es|ing))\\b"
+        r"\b(?:purchase(?:d|s|ing)?|acquir(?:e|ed|es|ing))\\b"
         r".{0,80}\\b(?:acres?|land|property|site)\\b",
         sentence,
         re.I,
