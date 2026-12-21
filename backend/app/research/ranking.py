@@ -112,6 +112,8 @@ def _is_low_value_page(title: str, snippet: str, path: str) -> bool:
     normalized_snippet = " ".join(snippet.lower().split())
     if any(part in path for part in _LOW_VALUE_PATHS):
         return True
+    if "partner-benefits" in path or "partner_benefits" in path:
+        return True
     monthly_announcement_path = re.search(
         r"/20\d{2}-(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)",
         path,
