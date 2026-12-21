@@ -68,7 +68,7 @@ _CATEGORY_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
         re.compile(
             r"\b(invest(?:s|ed|ing|ment)?|capital expenditure|capex|"
             r"fund(?:ed|ing)?)\b|"
-            r"\b(?:purchase(?:d|s|ing)?|acquir(?:e|ed|es|ing))\b"
+            r"\b(?:purchas(?:e|ed|es|ing)|acquir(?:e|ed|es|ing))\b"
             r".{0,80}\b(?:acres?|land|property|site)\b",
             re.I,
         ),
@@ -139,7 +139,7 @@ _EVENT_ACTION = re.compile(
     r"expand(?:s|ed|ing)?|extend(?:s|ed|ing)?|renew(?:s|ed|ing)?|"
     r"deploy(?:s|ed|ing)?|adopt(?:s|ed|ing)?|select(?:s|ed|ing)?|"
     r"sign(?:s|ed|ing)?|award(?:s|ed|ing)?|invest(?:s|ed|ing|ment)?|"
-    r"purchase(?:d|s|ing)?|acquir(?:e|ed|es|ing)|"
+    r"purchas(?:e|ed|es|ing)|acquir(?:e|ed|es|ing)|"
     r"build(?:s|ing)?|built|construct(?:s|ed|ing)?|"
     r"scale(?:s|d|ing)?|increase(?:s|d|ing)?|add(?:s|ed|ing)?|"
     r"deepen(?:s|ed|ing)?|expect(?:s|ed|ing)?|generally available|"
@@ -204,7 +204,7 @@ def _category(sentence: str) -> str | None:
     # A land/site purchase is a capital allocation event even when framed as
     # part of a broader geographic expansion in the same sentence.
     if re.search(
-        r"\b(?:purchase(?:d|s|ing)?|acquir(?:e|ed|es|ing))\b"
+        r"\b(?:purchas(?:e|ed|es|ing)|acquir(?:e|ed|es|ing))\b"
         r".{0,80}\b(?:acres?|land|property|site)\b",
         sentence,
         re.I,
