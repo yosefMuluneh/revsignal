@@ -471,3 +471,18 @@ def test_classifies_azure_footprint_launch_as_expansion() -> None:
 
     assert len(signals) == 1
     assert signals[0].category == "expansion"
+
+
+def test_classifies_datacenter_land_purchase_as_investment() -> None:
+    text = (
+        "Microsoft announces intent to expand its datacenter footprint after "
+        "purchasing approximately 3,200 acres in Wyoming for future development."
+    )
+
+    signals = extract_signals(text, "search_snippet")
+
+    assert len(signals) == 1
+    assert signals[0].category == "investment"
+    assert text[signals[0].evidence_start : signals[0].evidence_end] == (
+        signals[0].evidence_quote
+    )
