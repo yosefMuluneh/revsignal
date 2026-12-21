@@ -316,3 +316,36 @@ def test_external_product_availability_signal_remains_eligible() -> None:
         )
         is not None
     )
+
+
+def test_excludes_generic_partner_benefit_updates() -> None:
+    result = make_result(
+        "https://partner.microsoft.com/en-us/blog/article",
+        "Expanded partner benefits are now available: What's new",
+        "Expanded February 2026 updates to Microsoft AI Cloud Partner Program benefits.",
+    )
+
+    assert score_search_result(
+        result,
+        "Microsoft",
+        "recent product launches and expansion signals",
+        today=date(2026, 12, 21),
+        company_domain="microsoft.com",
+    ) is None
+
+
+def test_excludes_community_reposts_from_source_candidates() -> None:
+    result = make_result(
+        "https://community.databricks.com/t5/community-articles/example/td-p/123",
+        "Databricks & Microsoft Expand Partnership to 2030s",
+        "Hi Community, Databricks and Microsoft just announced a major expansion of their strategic partnership.",
+        "Jul 23, 2026",
+    )
+
+    assert score_search_result(
+        result,
+        "Microsoft",
+        "recent product launches and expansion signals",
+        today=date(2026, 12, 21),
+        company_domain="microsoft.com",
+    ) is None
