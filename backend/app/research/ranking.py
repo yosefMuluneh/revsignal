@@ -24,11 +24,11 @@ _LOW_VALUE_PATHS = (
     "/topics/", "/topic/", "/archive", "/archives", "/search",
 )
 _LOW_VALUE_TITLE_PATTERNS = (
-    re.compile(r"\\b(?:january|february|march|april|may|june|july|august|"
-               r"september|october|november|december)\\s+20\\d{2}\\s+announcements?\\b", re.I),
-    re.compile(r"\\b(?:full\\s+)?recap\\b|\\broundup\\b|\\bannouncements?\\s+guide\\b", re.I),
-    re.compile(r"\\bturn\\s+.+\\s+announcements?\\s+into\\b", re.I),
-    re.compile(r"\\b(?:expanded|new|updated)\\s+partner\\s+benefits?\\b", re.I),
+    re.compile(r"\b(?:january|february|march|april|may|june|july|august|"
+               r"september|october|november|december)\s+20\d{2}\s+announcements?\b", re.I),
+    re.compile(r"\b(?:full\s+)?recap\b|\broundup\b|\bannouncements?\s+guide\b", re.I),
+    re.compile(r"\bturn\s+.+\s+announcements?\s+into\b", re.I),
+    re.compile(r"\b(?:expanded|new|updated)\s+partner\s+benefits?\b", re.I),
 )
 _LOW_VALUE_SNIPPET_PHRASES = (
     "announcements recap",
@@ -113,7 +113,7 @@ def _is_low_value_page(title: str, snippet: str, path: str) -> bool:
     if any(part in path for part in _LOW_VALUE_PATHS):
         return True
     monthly_announcement_path = re.search(
-        r"/20\\d{2}-(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)",
+        r"/20\d{2}-(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)",
         path,
     )
     if "/announcements/" in path and monthly_announcement_path:
@@ -187,12 +187,12 @@ def score_search_result(
         return None
     if not company_owned and not any(
         pattern.search(combined) for pattern in (
-            re.compile(r"\\bannounc(?:e|es|ed|ing)\\b", re.I),
-            re.compile(r"\\blaunch(?:es|ed|ing)?\\b", re.I),
-            re.compile(r"\\b(?:generally\\s+available|made\\s+available|now\\s+available)\\b", re.I),
-            re.compile(r"\\b(?:sign(?:s|ed|ing)?|enter(?:s|ed|ing)\\s+into)\\s+(?:a\\s+)?(?:multi[- ]year\\s+)?(?:strategic\\s+)?(?:agreement|partnership|contract)\\b", re.I),
-            re.compile(r"\\b(?:expand(?:s|ed|ing)?|extend(?:s|ed|ing)?)\\s+(?:its\\s+|their\\s+)?(?:strategic\\s+)?partnership\\b", re.I),
-            re.compile(r"\\b(?:will\\s+build|building|opens?|opening|invest(?:s|ed|ing)\\s+\\$?\\d)\\b", re.I),
+            re.compile(r"\bannounc(?:e|es|ed|ing)\b", re.I),
+            re.compile(r"\blaunch(?:es|ed|ing)?\b", re.I),
+            re.compile(r"\b(?:generally\s+available|made\s+available|now\s+available)\b", re.I),
+            re.compile(r"\b(?:sign(?:s|ed|ing)?|enter(?:s|ed|ing)\s+into)\s+(?:a\s+)?(?:multi[- ]year\s+)?(?:strategic\s+)?(?:agreement|partnership|contract)\b", re.I),
+            re.compile(r"\b(?:expand(?:s|ed|ing)?|extend(?:s|ed|ing)?)\s+(?:its\s+|their\s+)?(?:strategic\s+)?partnership\b", re.I),
+            re.compile(r"\b(?:will\s+build|building|opens?|opening|invest(?:s|ed|ing)\s+\$?\d)\b", re.I),
         )
     ):
         return None
