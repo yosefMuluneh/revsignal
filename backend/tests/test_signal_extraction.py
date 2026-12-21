@@ -440,3 +440,34 @@ def test_recovers_mistral_partnership_claim_before_truncated_preview() -> None:
     assert text[signals[0].evidence_start : signals[0].evidence_end] == (
         signals[0].evidence_quote
     )
+
+
+def test_splits_semicolon_separated_search_preview_fragments() -> None:
+    text = (
+        "Microsoft launches agentic security platform designed to combat AI-based attacks; "
+        "Microsoft on Monday announced the launch of Project Perception; The company ..."
+    )
+
+    signals = extract_signals(text, "search_snippet")
+
+    assert len(signals) == 2
+    assert signals[0].claim_text == (
+        "Microsoft launches agentic security platform designed to combat AI-based attacks"
+    )
+    assert signals[1].claim_text == (
+        "Microsoft on Monday announced the launch of Project Perception"
+    )
+    for signal in signals:
+        assert text[signal.evidence_start : signal.evidence_end] == signal.evidence_quote
+
+
+def test_classifies_azure_footprint_launch_as_expansion() -> None:
+    text = (
+        "The launch extends Microsoft's global Azure footprint, "
+        "which now spans more than 70 regions across 33 countries."
+    )
+
+    signals = extract_signals(text, "search_snippet")
+
+    assert len(signals) == 1
+    assert signals[0].category == "expansion"
