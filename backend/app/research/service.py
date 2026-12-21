@@ -148,6 +148,26 @@ def execute_research(
                         fetched_at=datetime.now(UTC),
                         error_code="unexpected_extraction_error",
                     )
+                # Trust only destinations reached by the SSRF-guarded redirect loop.
+                final_url = extracted.final_url
+                if final_url:
+                    final_domain = extract_domain(final_url)
+                    if final_domain and not (
+                        final_domain.lower() == "google.com"
+                        or final_domain.lower().endswith(".google.com")
+                    ):
+                        link.url = final_url
+                        source.url = final_url
+                        source.domain = final_domain
+                        resolved_canonical = canonicalize_url(final_url)
+                        existing = db.scalar(
+                            select(Source).where(
+                                Source.canonical_url == resolved_canonical,
+                                Source.id != source.id,
+                            )
+                        )
+                        if existing is None:
+                            source.canonical_url = resolved_canonical
                 link.extraction_status = extracted.status
                 link.extraction_method = extracted.extraction_method
                 link.extraction_error_code = extracted.error_code
