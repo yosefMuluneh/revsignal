@@ -85,7 +85,8 @@ _CATEGORY_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
         re.compile(
             r"\b(launch(?:ed|es|ing)?|unveil(?:ed|s)?|"
             r"introduc(?:e|ed|es|ing)|release(?:d|s|ing)|"
-            r"generally available|general availability|made available|now available|installed by default|roll(?:ed)? out)\b",
+            r"generally available|general availability|made available|now available|"
+            r"installed by default|roll(?:ed)? out)\b",
             re.I,
         ),
     ),
@@ -113,7 +114,8 @@ _TRUNCATED_END_PATTERN = re.compile(
 )
 _NON_EVENT_PREFIX = re.compile(
     r"^(?:hi community[,! ]|try this|read more|learn more|open the |open a |navigate to |"
-    r"click |select the |go to |expand (?:the full|detailed) |"\n    r"users can still expand |why:|why this matters:|personal impact:|"
+    r"click |select the |go to |expand (?:the full|detailed) |"
+    r"users can still expand |why:|why this matters:|personal impact:|"
     r"business impact:|details:|what changed:|how to |about [a-z0-9& ]+)",
     re.I,
 )
