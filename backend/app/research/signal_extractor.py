@@ -201,6 +201,15 @@ def _is_non_event(sentence: str) -> bool:
 
 
 def _category(sentence: str) -> str | None:
+    # A land/site purchase is a capital allocation event even when framed as
+    # part of a broader geographic expansion in the same sentence.
+    if re.search(
+        r"\\b(?:purchase(?:d|s|ing)?|acquir(?:e|ed|es|ing))\\b"
+        r".{0,80}\\b(?:acres?|land|property|site)\\b",
+        sentence,
+        re.I,
+    ):
+        return "investment"
     # Geographic footprint growth is an expansion, not a product launch.
     if re.search(
         r"\blaunch(?:ed|es|ing)?\b.{0,100}\b(?:footprint|regions|countries)\b",
