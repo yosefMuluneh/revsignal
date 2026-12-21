@@ -238,6 +238,7 @@ def extract_signals(
         heading = re.match(r"(?:[-*+]\\s*)?.{1,120}?\\s+\\[Web\\]\\s+", raw_sentence.lstrip())
         if heading:
             leading += heading.end()
+            raw_sentence = raw_sentence.lstrip()[heading.end():]
         trailing_text = raw_sentence.rstrip()
         # Search providers sometimes join a result headline and a separate
         # page-preview fragment with a middle dot. Treat the headline as its
