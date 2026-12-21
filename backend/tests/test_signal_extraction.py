@@ -402,6 +402,24 @@ def test_extracts_project_manager_basic_plan_availability() -> None:
 
     assert len(signals) == 1
     assert signals[0].category == "product_launch"
+    assert signals[0].polarity == "positive"
+
+
+def test_strips_release_note_web_heading_from_signal_evidence() -> None:
+    text = (
+        "- PMA status report for basic plans [Web] PMA status report is a new feature "
+        "for plans; the feature is now available to basic plan users. "
+        "- Use Sales skills in Copilot Cowork [Web] The Dynamics 365 Sales plugin "
+        "is installed by default in Copilot Cowork."
+    )
+
+    signals = extract_signals(text, "article_text")
+
+    assert len(signals) == 2
+    assert all("[Web]" not in item.claim_text for item in signals)
+    assert all(text[item.evidence_start:item.evidence_end] == item.evidence_quote for item in signals)
+    assert signals[0].polarity == "positive"
+    assert signals[1].polarity == "positive"
 
 
 def test_recovers_mistral_partnership_claim_before_truncated_preview() -> None:
