@@ -76,12 +76,14 @@ def fetch_article(
                     if response.status_code in _REDIRECT_STATUSES:
                         if redirect_count >= max_redirects:
                             return ArticleFetchResult(
-                                "failed", None, None, fetched_at, "too_many_redirects"
+                                "failed", None, None, fetched_at, "too_many_redirects",
+                                final_url=current_url,
                             )
                         location = response.headers.get("location")
                         if not location:
                             return ArticleFetchResult(
-                                "failed", None, None, fetched_at, "redirect_without_location"
+                                "failed", None, None, fetched_at, "redirect_without_location",
+                                final_url=current_url,
                             )
                         current_url = urljoin(current_url, location)
                         continue
@@ -93,7 +95,8 @@ def fetch_article(
                         or content_type.startswith("application/xhtml+xml")
                     ):
                         return ArticleFetchResult(
-                            "unsupported_content_type", None, None, fetched_at, "not_html"
+                            "unsupported_content_type", None, None, fetched_at, "not_html",
+                            final_url=current_url,
                         )
 
                     chunks: list[bytes] = []
@@ -102,7 +105,8 @@ def fetch_article(
                         byte_count += len(chunk)
                         if byte_count > max_bytes:
                             return ArticleFetchResult(
-                                "too_large", None, None, fetched_at, "response_too_large"
+                                "too_large", None, None, fetched_at, "response_too_large",
+                                final_url=current_url,
                             )
                         chunks.append(chunk)
 
@@ -118,7 +122,8 @@ def fetch_article(
                     article_text = " ".join((extracted or "").split())
                     if len(article_text) < 120:
                         return ArticleFetchResult(
-                            "empty", None, None, fetched_at, "insufficient_article_text"
+                            "empty", None, None, fetched_at, "insufficient_article_text",
+                            final_url=current_url,
                         )
                     return ArticleFetchResult(
                         "extracted",
@@ -134,11 +139,7 @@ def fetch_article(
         return ArticleFetchResult("failed", None, None, fetched_at, "timeout", current_url)
     except httpx.HTTPStatusError as exc:
         return ArticleFetchResult(
-            "failed",
-            None,
-            None,
-            fetched_at,
-            f"http_status_{exc.response.status_code}",
+            "failed", None, None, fetched_at, f"http_status_{exc.response.status_code}",
             current_url,
         )
     except httpx.ConnectError:
@@ -150,4 +151,4 @@ def fetch_article(
     except OSError:
         return ArticleFetchResult("failed", None, None, fetched_at, "network_error", current_url)
 
-    return ArticleFetchResult("failed", None, None, fetched_at, "fetch_failed")
+    return ArticleFetchResult("failed", None, None, fetched_at, "fetch_failed", current_url)
