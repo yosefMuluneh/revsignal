@@ -137,6 +137,7 @@ _EVENT_ACTION = re.compile(
     r"expand(?:s|ed|ing)?|extend(?:s|ed|ing)?|renew(?:s|ed|ing)?|"
     r"deploy(?:s|ed|ing)?|adopt(?:s|ed|ing)?|select(?:s|ed|ing)?|"
     r"sign(?:s|ed|ing)?|award(?:s|ed|ing)?|invest(?:s|ed|ing|ment)?|"
+    r"purchase(?:d|s|ing)?|acquir(?:e|ed|es|ing)|"
     r"build(?:s|ing)?|built|construct(?:s|ed|ing)?|"
     r"scale(?:s|d|ing)?|increase(?:s|d|ing)?|add(?:s|ed|ing)?|"
     r"deepen(?:s|ed|ing)?|expect(?:s|ed|ing)?|generally available|"
