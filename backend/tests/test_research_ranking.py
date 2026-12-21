@@ -338,7 +338,8 @@ def test_excludes_community_reposts_from_source_candidates() -> None:
     result = make_result(
         "https://community.databricks.com/t5/community-articles/example/td-p/123",
         "Databricks & Microsoft Expand Partnership to 2030s",
-        "Hi Community, Databricks and Microsoft just announced a major expansion of their strategic partnership.",
+        "Hi Community, Databricks and Microsoft just announced a major expansion "
+        "of their strategic partnership.",
         "Jul 23, 2026",
     )
 
