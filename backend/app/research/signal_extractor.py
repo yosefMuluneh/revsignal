@@ -236,7 +236,7 @@ def extract_signals(
         # Microsoft release-note extraction prefixes entries with a Markdown
         # heading ending in "[Web]". Exclude that label from the claim and
         # advance the evidence offset so the quote remains an exact source slice.
-        heading = re.match(r"(?:[-*+]\\s*)?.{1,120}?\\s+\\[Web\\]\\s+", raw_sentence.lstrip())
+        heading = re.match(r"(?:[-*+]\s*)?.{1,120}?\s+\[Web\]\s+", raw_sentence.lstrip())
         if heading:
             leading += heading.end()
             raw_sentence = raw_sentence.lstrip()[heading.end():]
