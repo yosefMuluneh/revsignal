@@ -417,7 +417,10 @@ def test_strips_release_note_web_heading_from_signal_evidence() -> None:
 
     assert len(signals) == 2
     assert all("[Web]" not in item.claim_text for item in signals)
-    assert all(text[item.evidence_start:item.evidence_end] == item.evidence_quote for item in signals)
+    assert all(
+        text[item.evidence_start:item.evidence_end] == item.evidence_quote
+        for item in signals
+    )
     assert signals[0].polarity == "positive"
     assert signals[1].polarity == "positive"
 
