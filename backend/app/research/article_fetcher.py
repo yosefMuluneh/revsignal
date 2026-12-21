@@ -17,6 +17,7 @@ class ArticleFetchResult:
     extraction_method: str | None
     fetched_at: datetime
     error_code: str | None = None
+    final_url: str | None = None
 
 
 _REDIRECT_STATUSES = {301, 302, 303, 307, 308}
@@ -124,12 +125,13 @@ def fetch_article(
                         article_text[:_MAX_ARTICLE_TEXT_CHARS],
                         "trafilatura",
                         fetched_at,
+                        final_url=current_url,
                     )
 
     except ValueError as exc:
-        return ArticleFetchResult("blocked", None, None, fetched_at, str(exc))
+        return ArticleFetchResult("blocked", None, None, fetched_at, str(exc), current_url)
     except httpx.TimeoutException:
-        return ArticleFetchResult("failed", None, None, fetched_at, "timeout")
+        return ArticleFetchResult("failed", None, None, fetched_at, "timeout", current_url)
     except httpx.HTTPStatusError as exc:
         return ArticleFetchResult(
             "failed",
@@ -137,14 +139,15 @@ def fetch_article(
             None,
             fetched_at,
             f"http_status_{exc.response.status_code}",
+            current_url,
         )
     except httpx.ConnectError:
-        return ArticleFetchResult("failed", None, None, fetched_at, "connection_error")
+        return ArticleFetchResult("failed", None, None, fetched_at, "connection_error", current_url)
     except httpx.RequestError:
-        return ArticleFetchResult("failed", None, None, fetched_at, "request_error")
+        return ArticleFetchResult("failed", None, None, fetched_at, "request_error", current_url)
     except UnicodeError:
-        return ArticleFetchResult("failed", None, None, fetched_at, "decode_error")
+        return ArticleFetchResult("failed", None, None, fetched_at, "decode_error", current_url)
     except OSError:
-        return ArticleFetchResult("failed", None, None, fetched_at, "network_error")
+        return ArticleFetchResult("failed", None, None, fetched_at, "network_error", current_url)
 
     return ArticleFetchResult("failed", None, None, fetched_at, "fetch_failed")
