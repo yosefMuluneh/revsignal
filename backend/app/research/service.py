@@ -46,13 +46,15 @@ def _merge_source_records(
         db.delete(current_link)
         current_link = duplicate_link
     else:
-        current_link.source_id = existing.id
+        current_link.source = existing
 
     evidence_rows = db.scalars(
         select(EvidenceRecord).where(EvidenceRecord.source_id == source.id)
     ).all()
     for evidence in evidence_rows:
-        evidence.source_id = existing.id
+        # Update the relationship as well as the FK so SQLAlchemy does not
+        # null the FK again when the old Source is deleted during flush.
+        evidence.source = existing
 
     old_signals = db.scalars(
         select(SignalRecord).where(SignalRecord.source_id == source.id)
@@ -70,7 +72,7 @@ def _merge_source_records(
             # signal and evidence reference; the old evidence row is retained.
             db.delete(signal)
         else:
-            signal.source_id = existing.id
+            signal.source = existing
 
     db.flush()
     db.delete(source)
