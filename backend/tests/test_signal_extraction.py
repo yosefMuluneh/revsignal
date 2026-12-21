@@ -320,3 +320,34 @@ def test_recognizes_partnership_extending_company_strategy_as_partnership_signal
     assert len(signals) == 1
     assert signals[0].category == "partnership"
     assert signals[0].polarity == "positive"
+
+def test_google_redirect_domains_have_unknown_source_authority() -> None:
+    assert classify_source_authority("microsoft.com", "www.google.com") == "unknown"
+
+
+def test_ignores_community_post_partnership_snippet() -> None:
+    text = (
+        "Hi Community, Databricks and Microsoft just announced a major expansion "
+        "of their strategic partnership extending through the 2030s: -"
+    )
+
+    assert extract_signals(text, "search_snippet") == []
+
+
+def test_drops_truncated_duplicate_launch_sentence_from_snippet() -> None:
+    text = (
+        "Microsoft Advertising Launches AI Content Transparency Controls. "
+        "On November 19, 2026, Microsoft Advertising announced the general "
+        "availability of AI Content ..."
+    )
+
+    signals = extract_signals(text, "search_snippet")
+
+    assert len(signals) == 1
+    assert signals[0].category == "product_launch"
+    assert signals[0].claim_text == (
+        "Microsoft Advertising Launches AI Content Transparency Controls."
+    )
+    assert text[signals[0].evidence_start : signals[0].evidence_end] == (
+        signals[0].evidence_quote
+    )
