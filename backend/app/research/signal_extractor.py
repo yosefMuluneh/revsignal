@@ -99,7 +99,7 @@ _NEGATIVE_PATTERN = re.compile(
     re.I,
 )
 _POSITIVE_PATTERN = re.compile(
-    r"\b(launch(?:ed|es)?|generally available|general availability|made available|"
+    r"\b(launch(?:ed|es)?|generally available|general availability|made available|"\n    r"now available|installed by default|"
     r"unveil(?:ed|s)?|introduc(?:e|ed|es|ing)|release(?:d|s)?|expand(?:ed|s)?|growth|grew|"
     r"increase(?:d|s)?|deploy(?:ed|s)?|adopt(?:ed|s)?|"
     r"scale(?:d|s)? up|record revenue|beat expectations)\b",
