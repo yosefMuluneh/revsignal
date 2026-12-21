@@ -232,6 +232,12 @@ def extract_signals(
     for match in _SENTENCE_PATTERN.finditer(evidence_text):
         raw_sentence = match.group(0)
         leading = len(raw_sentence) - len(raw_sentence.lstrip())
+        # Microsoft release-note extraction prefixes entries with a Markdown
+        # heading ending in "[Web]". Exclude that label from the claim and
+        # advance the evidence offset so the quote remains an exact source slice.
+        heading = re.match(r"(?:[-*+]\\s*)?.{1,120}?\\s+\\[Web\\]\\s+", raw_sentence.lstrip())
+        if heading:
+            leading += heading.end()
         trailing_text = raw_sentence.rstrip()
         # Search providers sometimes join a result headline and a separate
         # page-preview fragment with a middle dot. Treat the headline as its
