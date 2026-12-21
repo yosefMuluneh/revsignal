@@ -29,6 +29,7 @@ _LOW_VALUE_TITLE_PATTERNS = (
     re.compile(r"\b(?:full\s+)?recap\b|\broundup\b|\bannouncements?\s+guide\b", re.I),
     re.compile(r"\bturn\s+.+\s+announcements?\s+into\b", re.I),
     re.compile(r"\b(?:expanded|new|updated)\s+partner\s+benefits?\b", re.I),
+    re.compile(r"^partner benefits? packages?$", re.I),
 )
 _LOW_VALUE_SNIPPET_PHRASES = (
     "announcements recap",
