@@ -350,3 +350,22 @@ def test_excludes_community_reposts_from_source_candidates() -> None:
         today=date(2026, 12, 21),
         company_domain="microsoft.com",
     ) is None
+
+
+def test_rejects_generic_partner_benefits_landing_page() -> None:
+    result = make_result(
+        "https://partner.microsoft.com/en-us/partnership/benefits",
+        "Partner benefits packages",
+        "New partner benefits announced at Microsoft Ignite.",
+    )
+
+    assert (
+        score_search_result(
+            result,
+            "Microsoft",
+            "recent product launches and expansion signals",
+            date(2026, 12, 21),
+            company_domain="microsoft.com",
+        )
+        is None
+    )
