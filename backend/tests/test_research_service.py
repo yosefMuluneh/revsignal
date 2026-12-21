@@ -395,6 +395,23 @@ def test_postgres_source_merge_preserves_non_null_foreign_keys(
     postgres_db_session.add(canonical)
     postgres_db_session.commit()
 
+    request = ResearchRequest(
+        company_name="Example Inc",
+        domain="example.com",
+        objective="recent product launches and expansion signals",
+    )
+    previous_run = execute_research(
+        postgres_db_session,
+        request,
+        FakeProvider(),
+        Settings(
+            serper_api_key="test",
+            research_max_queries=4,
+            research_article_fetch_enabled=False,
+        ),
+    )
+    assert previous_run.status == "completed"
+
     article = "Example Inc announced a major product launch. " * 4
     monkeypatch.setattr(
         service,
@@ -409,11 +426,7 @@ def test_postgres_source_merge_preserves_non_null_foreign_keys(
     )
     run = execute_research(
         postgres_db_session,
-        ResearchRequest(
-            company_name="Example Inc",
-            domain="example.com",
-            objective="recent product launches and expansion signals",
-        ),
+        request,
         FakeProvider(),
         Settings(serper_api_key="test", research_max_queries=4),
     )
@@ -423,7 +436,7 @@ def test_postgres_source_merge_preserves_non_null_foreign_keys(
     links = postgres_db_session.scalars(select(ResearchRunSource)).all()
     evidence = postgres_db_session.scalars(select(EvidenceRecord)).all()
     assert len(sources) == 1
-    assert len(links) == 1
-    assert links[0].source_id == canonical.id
-    assert len(evidence) == 2
+    assert len(links) == 2
+    assert all(link.source_id == canonical.id for link in links)
+    assert len(evidence) == 3
     assert all(item.source_id == canonical.id for item in evidence)
