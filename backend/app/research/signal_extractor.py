@@ -173,7 +173,7 @@ def classify_source_authority(
 def _is_non_event(sentence: str) -> bool:
     normalized = " ".join(sentence.split())
     # Markdown list markers are formatting, not part of the sentence intent.
-    normalized = re.sub(r"^(?:[-*+]\\s+|\\d+[.)]\\s+)", "", normalized)
+    normalized = re.sub(r"^(?:[-*+]\s+|\d+[.)]\s+)", "", normalized)
     if _NON_EVENT_PREFIX.search(normalized) or _NON_EVENT_PHRASES.search(normalized):
         return True
     if re.search(
