@@ -273,3 +273,62 @@ def test_provider_failure_marks_run_failed_and_rolls_back_partial_data(
     assert run.completed_at is not None
     assert db_session.scalars(select(Source)).all() == []
     assert db_session.scalars(select(EvidenceRecord)).all() == []
+
+
+def test_resolved_duplicate_source_is_merged_without_losing_run_evidence(
+    db_session: Session, monkeypatch
+) -> None:
+    from app.research import service
+
+    canonical = Source(
+        canonical_url="https://news.example.org/canonical-article",
+        url="https://news.example.org/canonical-article",
+        title="Existing canonical source",
+        snippet="Existing source snippet.",
+        domain="news.example.org",
+        published_at="Dec 10, 2026",
+        provider="fake",
+        provider_metadata={},
+    )
+    db_session.add(canonical)
+    db_session.commit()
+
+    article = "Example Inc announced a major product launch. " * 4
+    fetched_at = datetime.now(UTC)
+    monkeypatch.setattr(
+        service,
+        "fetch_article",
+        lambda *args, **kwargs: ArticleFetchResult(
+            "extracted",
+            article,
+            "trafilatura",
+            fetched_at,
+            final_url="https://news.example.org/canonical-article",
+        ),
+    )
+    run = execute_research(
+        db_session,
+        ResearchRequest(
+            company_name="Example Inc",
+            domain="example.com",
+            objective="recent product launches and expansion signals",
+        ),
+        FakeProvider(),
+        Settings(serper_api_key="test", research_max_queries=4),
+    )
+
+    sources = db_session.scalars(select(Source)).all()
+    links = db_session.scalars(select(ResearchRunSource)).all()
+    evidence = db_session.scalars(select(EvidenceRecord)).all()
+
+    assert run.status == "completed"
+    assert len(sources) == 1
+    assert sources[0].id == canonical.id
+    assert sources[0].canonical_url == "https://news.example.org/canonical-article"
+    assert sources[0].domain == "news.example.org"
+    assert len(links) == 1
+    assert links[0].source_id == canonical.id
+    assert links[0].url == "https://news.example.org/canonical-article"
+    assert len(evidence) == 2
+    assert all(item.source_id == canonical.id for item in evidence)
+    assert any(item.evidence_type == "article_text" for item in evidence)
