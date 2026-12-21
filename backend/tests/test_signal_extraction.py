@@ -351,3 +351,62 @@ def test_drops_truncated_duplicate_launch_sentence_from_snippet() -> None:
     assert text[signals[0].evidence_start : signals[0].evidence_end] == (
         signals[0].evidence_quote
     )
+
+def test_ignores_copilot_release_note_navigation_expansion() -> None:
+    text = (
+        "Users can still expand the full research report for additional context. "
+        "- Expand detailed research sections to review stakeholders and risks."
+    )
+
+    assert extract_signals(text, "article_text") == []
+
+
+def test_ignores_generic_release_notes_page_description() -> None:
+    text = (
+        "This page lists the latest features and improvements for Microsoft 365 Copilot. "
+        "It includes changes that are generally available and specific to each platform."
+    )
+
+    assert extract_signals(text, "article_text") == []
+
+
+def test_extracts_researcher_export_format_announcement() -> None:
+    text = (
+        "We are introducing new output formats in the Researcher Agent that will allow "
+        "users to export and consume generated reports in their preferred formats."
+    )
+
+    signals = extract_signals(text, "article_text")
+
+    assert len(signals) == 1
+    assert signals[0].category == "product_launch"
+    assert signals[0].polarity == "positive"
+
+
+def test_extracts_project_manager_basic_plan_availability() -> None:
+    text = (
+        "Project Manager agent now provides automated status reports for basic plans. "
+        "The feature is now available to basic plan users."
+    )
+
+    signals = extract_signals(text, "article_text")
+
+    assert len(signals) == 1
+    assert signals[0].category == "product_launch"
+
+
+def test_recovers_mistral_partnership_claim_before_truncated_preview() -> None:
+    text = (
+        "This partnership extends Microsoft's Sovereign Cloud approach by combining "
+        "Mistral's frontier models with Microsoft's security, compliance and cloud-to-edge ..."
+    )
+
+    signals = extract_signals(text, "search_snippet")
+
+    assert len(signals) == 1
+    assert signals[0].category == "partnership"
+    assert "security, compliance" in signals[0].claim_text
+    assert "cloud-to-edge" not in signals[0].claim_text
+    assert text[signals[0].evidence_start : signals[0].evidence_end] == (
+        signals[0].evidence_quote
+    )
