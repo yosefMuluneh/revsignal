@@ -67,7 +67,9 @@ _CATEGORY_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
         "investment",
         re.compile(
             r"\b(invest(?:s|ed|ing|ment)?|capital expenditure|capex|"
-            r"fund(?:ed|ing)?)\b",
+            r"fund(?:ed|ing)?)\b|"
+            r"\b(?:purchase(?:d|s|ing)?|acquir(?:e|ed|es|ing))\b"
+            r".{0,80}\b(?:acres?|land|property|site)\b",
             re.I,
         ),
     ),
@@ -200,7 +202,11 @@ def _is_non_event(sentence: str) -> bool:
 
 def _category(sentence: str) -> str | None:
     # Geographic footprint growth is an expansion, not a product launch.
-    if re.search(r"\blaunch(?:ed|es|ing)?\b.{0,100}\b(?:footprint|regions|countries)\b", sentence, re.I):
+    if re.search(
+        r"\blaunch(?:ed|es|ing)?\b.{0,100}\b(?:footprint|regions|countries)\b",
+        sentence,
+        re.I,
+    ):
         return "expansion"
     if not _EVENT_ACTION.search(sentence):
         return None
