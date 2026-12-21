@@ -281,6 +281,16 @@ def extract_signals(
         category = _category(sentence)
         if category is None:
             continue
+        # A provider may append a second, truncated paraphrase of the same
+        # event after a complete sentence. Avoid emitting overlapping-quality
+        # duplicates from the tail of one snippet.
+        if (
+            evidence_type == "search_snippet"
+            and _TRUNCATED_END_PATTERN.search(trailing_text)
+            and signals
+            and signals[-1].category == category
+        ):
+            continue
 
         start = match.start() + leading
         end = start + len(sentence)
