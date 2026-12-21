@@ -1,6 +1,6 @@
 from datetime import UTC, datetime
 
-from sqlalchemy import select
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.config import Settings
@@ -20,7 +20,15 @@ def _merge_source_records(
     existing: Source,
     current_link: ResearchRunSource,
 ) -> tuple[Source, ResearchRunSource]:
-    """Merge a resolved source into its canonical record without losing references."""
+    """Consolidate duplicate source rows without ORM parent-delete side effects.
+
+    Source relationships intentionally have no delete cascade. Session.delete(source)
+    would therefore try to NULL non-null child foreign keys. Repoint dependent rows
+    with SQL UPDATE statements, then delete the obsolete source with Core DML.
+    """
+    # Persist the snippet evidence and run-link created immediately before this call.
+    db.flush()
+
     duplicate_link = db.scalar(
         select(ResearchRunSource).where(
             ResearchRunSource.run_id == current_link.run_id,
@@ -28,55 +36,78 @@ def _merge_source_records(
         )
     )
     if duplicate_link is not None:
-        # Keep the better/latest run snapshot while preserving its primary key.
-        duplicate_link.query = current_link.query
-        duplicate_link.position = current_link.position
-        duplicate_link.url = current_link.url
-        duplicate_link.title = current_link.title
-        duplicate_link.snippet = current_link.snippet
-        duplicate_link.published_at = current_link.published_at
-        duplicate_link.provider = current_link.provider
-        duplicate_link.retrieved_at = current_link.retrieved_at
-        duplicate_link.relevance_score = current_link.relevance_score
-        duplicate_link.article_text = current_link.article_text
-        duplicate_link.extraction_status = current_link.extraction_status
-        duplicate_link.extraction_method = current_link.extraction_method
-        duplicate_link.extraction_error_code = current_link.extraction_error_code
-        duplicate_link.fetched_at = current_link.fetched_at
-        db.delete(current_link)
+        # Keep the current run's latest observation on the already-existing link.
+        for field in (
+            "query",
+            "position",
+            "url",
+            "title",
+            "snippet",
+            "published_at",
+            "provider",
+            "retrieved_at",
+            "relevance_score",
+            "article_text",
+            "extraction_status",
+            "extraction_method",
+            "extraction_error_code",
+            "fetched_at",
+        ):
+            setattr(duplicate_link, field, getattr(current_link, field))
+        db.flush()
+        db.execute(
+            delete(ResearchRunSource).where(
+                ResearchRunSource.run_id == current_link.run_id,
+                ResearchRunSource.source_id == source.id,
+            )
+        )
         current_link = duplicate_link
     else:
-        current_link.source = existing
-
-    evidence_rows = db.scalars(
-        select(EvidenceRecord).where(EvidenceRecord.source_id == source.id)
-    ).all()
-    for evidence in evidence_rows:
-        # Update the relationship as well as the FK so SQLAlchemy does not
-        # null the FK again when the old Source is deleted during flush.
-        evidence.source = existing
+        db.execute(
+            update(ResearchRunSource)
+            .where(
+                ResearchRunSource.run_id == current_link.run_id,
+                ResearchRunSource.source_id == source.id,
+            )
+            .values(source_id=existing.id)
+        )
 
     old_signals = db.scalars(
         select(SignalRecord).where(SignalRecord.source_id == source.id)
     ).all()
+    duplicate_signal_ids: list[str] = []
     for signal in old_signals:
-        duplicate_signal = db.scalar(
-            select(SignalRecord).where(
+        duplicate_signal_id = db.scalar(
+            select(SignalRecord.id).where(
                 SignalRecord.run_id == signal.run_id,
                 SignalRecord.source_id == existing.id,
                 SignalRecord.dedupe_key == signal.dedupe_key,
             )
         )
-        if duplicate_signal is not None:
-            # The canonical source already has the same claim. Keep its existing
-            # signal and evidence reference; the old evidence row is retained.
-            db.delete(signal)
-        else:
-            signal.source = existing
+        if duplicate_signal_id is not None:
+            duplicate_signal_ids.append(signal.id)
 
-    db.flush()
-    db.delete(source)
-    db.flush()
+    # Preserve the canonical copy of a repeated claim; its evidence remains intact.
+    if duplicate_signal_ids:
+        db.execute(
+            delete(SignalRecord).where(SignalRecord.id.in_(duplicate_signal_ids))
+        )
+
+    db.execute(
+        update(EvidenceRecord)
+        .where(EvidenceRecord.source_id == source.id)
+        .values(source_id=existing.id)
+    )
+    signal_update = update(SignalRecord).where(SignalRecord.source_id == source.id)
+    if duplicate_signal_ids:
+        signal_update = signal_update.where(
+            SignalRecord.id.not_in(duplicate_signal_ids)
+        )
+    db.execute(signal_update.values(source_id=existing.id))
+
+    # Avoid Session.delete(): its default relationship handling can NULL child FKs.
+    db.execute(delete(Source).where(Source.id == source.id))
+    db.expire_all()
     return existing, current_link
 
 
