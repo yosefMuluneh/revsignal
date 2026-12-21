@@ -250,7 +250,7 @@ def extract_signals(
         # own evidence claim; do not append the unrelated preview fragment.
         if evidence_type == "search_snippet" and " · " in trailing_text:
             trailing_text = trailing_text.split(" · ", maxsplit=1)[0].rstrip()
-        sentence = trailing_text.strip()
+        sentence = trailing_text.strip().rstrip(";").rstrip()
         # Provider snippets often end mid-sentence. Keep a complete, actionable
         # lead clause when truncation follows a continuation marker.
         if _TRUNCATED_END_PATTERN.search(sentence):
