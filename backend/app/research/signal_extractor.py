@@ -99,7 +99,7 @@ _NEGATIVE_PATTERN = re.compile(
 )
 _POSITIVE_PATTERN = re.compile(
     r"\b(launch(?:ed|es)?|generally available|general availability|made available|"
-    r"unveil(?:ed|s)?|release(?:d|s)?|expand(?:ed|s)?|growth|grew|"
+    r"unveil(?:ed|s)?|introduc(?:e|ed|es|ing)|release(?:d|s)?|expand(?:ed|s)?|growth|grew|"
     r"increase(?:d|s)?|deploy(?:ed|s)?|adopt(?:ed|s)?|"
     r"scale(?:d|s)? up|record revenue|beat expectations)\b",
     re.I,
@@ -113,7 +113,7 @@ _TRUNCATED_END_PATTERN = re.compile(
 )
 _NON_EVENT_PREFIX = re.compile(
     r"^(?:hi community[,! ]|try this|read more|learn more|open the |open a |navigate to |"
-    r"click |select the |go to |why:|why this matters:|personal impact:|"
+    r"click |select the |go to |expand (?:the full|detailed) |users can still expand |why:|why this matters:|personal impact:|"
     r"business impact:|details:|what changed:|how to |about [a-z0-9& ]+)",
     re.I,
 )
@@ -122,6 +122,8 @@ _NON_EVENT_PHRASES = re.compile(
     r"customers will benefit|our products are|focused on transforming industries|"
     r"working to solve tough customer problems|"
     r"the companies? (?:are|is) committed to|"
+    r"this page lists the latest features and improvements|"
+    r"it includes changes that are generally available|"
     r"today, our partnership is stronger than ever|continued investment is evident)\b",
     re.I,
 )
@@ -249,6 +251,7 @@ def extract_signals(
             )[0].rstrip(" ,;:-")
             # A trailing preview clause can be incomplete even when the
             # preceding launch clause is complete. Preserve only that clause.
+            prefix = re.sub(r"\s+and\s+cloud-to-edge$", "", prefix, flags=re.I)
             prefix = re.split(
                 r",\s*(?:expanding|including|enabling|bringing|providing)\b",
                 prefix,
