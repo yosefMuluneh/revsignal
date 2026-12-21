@@ -112,7 +112,7 @@ _TRUNCATED_END_PATTERN = re.compile(
     r"""(?:\.{3,}|…|\[\s*\.\s*\.\s*\.\s*\])(?:["'”’）)\]]*)\s*$"""
 )
 _NON_EVENT_PREFIX = re.compile(
-    r"^(?:try this|read more|learn more|open the |open a |navigate to |"
+    r"^(?:hi community[,! ]|try this|read more|learn more|open the |open a |navigate to |"
     r"click |select the |go to |why:|why this matters:|personal impact:|"
     r"business impact:|details:|what changed:|how to |about [a-z0-9& ]+)",
     re.I,
@@ -145,6 +145,12 @@ def classify_source_authority(
 ) -> str:
     """Classify domain ownership only; this is not a truthfulness or quality rating."""
     if not source_domain:
+        return "unknown"
+
+    # Search providers may wrap destination links in Google redirect URLs.
+    # Until the destination host is resolved, ownership cannot be classified.
+    normalized_source = source_domain.strip().lower().removeprefix("www.").rstrip(".")
+    if normalized_source.startswith("google.") or normalized_source.endswith(".google.com"):
         return "unknown"
 
     company_host = (company_domain or "").strip().lower().removeprefix("www.")
