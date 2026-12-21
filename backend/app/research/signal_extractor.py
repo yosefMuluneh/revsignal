@@ -108,7 +108,8 @@ _POSITIVE_PATTERN = re.compile(
 )
 _SENTENCE_PATTERN = re.compile(
     r"[^.!?]+?(?:[.!?]+(?=\s|$)|\s+-\s+|"
-    r"\s+[A-Z][A-Za-z ,]{2,}\s+—\s+[A-Z][a-z]+\s+\d{1,2},\s+\d{4}\s+—\s+|$)"
+    r"\s+[A-Z][A-Za-z ,]{2,}\s+—\s+[A-Z][a-z]+\s+\d{1,2},\s+\d{4}\s+—\s+|"
+    r"\s*;\s*|$)"
 )
 _TRUNCATED_END_PATTERN = re.compile(
     r"""(?:\.{3,}|…|\[\s*\.\s*\.\s*\.\s*\])(?:["'”’）)\]]*)\s*$"""
@@ -197,6 +198,9 @@ def _is_non_event(sentence: str) -> bool:
 
 
 def _category(sentence: str) -> str | None:
+    # Geographic footprint growth is an expansion, not a product launch.
+    if re.search(r"\blaunch(?:ed|es|ing)?\b.{0,100}\b(?:footprint|regions|countries)\b", sentence, re.I):
+        return "expansion"
     if not _EVENT_ACTION.search(sentence):
         return None
     for category, pattern in _CATEGORY_PATTERNS:
