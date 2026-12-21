@@ -280,6 +280,21 @@ def test_resolved_duplicate_source_is_merged_without_losing_run_evidence(
 ) -> None:
     from app.research import service
 
+    original_merge = service._merge_source_records
+
+    def merge_with_loaded_relationships(db, source, existing, current_link):
+        # Reproduce the loaded parent-side collections that made the ORM schedule
+        # NOT NULL foreign keys for NULL during Session.delete(source).
+        _ = source.evidence
+        _ = source.runs
+        _ = source.signals
+        _ = existing.evidence
+        _ = existing.runs
+        _ = existing.signals
+        return original_merge(db, source, existing, current_link)
+
+    monkeypatch.setattr(service, "_merge_source_records", merge_with_loaded_relationships)
+
     canonical = Source(
         canonical_url="https://news.example.org/canonical-article",
         url="https://news.example.org/canonical-article",
