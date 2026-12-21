@@ -1,5 +1,5 @@
-from datetime import UTC, datetime
 import os
+from datetime import UTC, datetime
 
 import pytest
 from sqlalchemy import create_engine, select
