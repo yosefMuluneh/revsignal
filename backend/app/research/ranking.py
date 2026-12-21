@@ -192,9 +192,22 @@ def score_search_result(
             re.compile(r"\bannounc(?:e|es|ed|ing)\b", re.I),
             re.compile(r"\blaunch(?:es|ed|ing)?\b", re.I),
             re.compile(r"\b(?:generally\s+available|made\s+available|now\s+available)\b", re.I),
-            re.compile(r"\b(?:sign(?:s|ed|ing)?|enter(?:s|ed|ing)\s+into)\s+(?:a\s+)?(?:multi[- ]year\s+)?(?:strategic\s+)?(?:agreement|partnership|contract)\b", re.I),
-            re.compile(r"\b(?:expand(?:s|ed|ing)?|extend(?:s|ed|ing)?)\s+(?:its\s+|their\s+)?(?:strategic\s+)?partnership\b", re.I),
-            re.compile(r"\b(?:will\s+build|building|opens?|opening|invest(?:s|ed|ing)\s+\$?\d)\b", re.I),
+            re.compile(
+                r"\b(?:sign(?:s|ed|ing)?|enter(?:s|ed|ing)\s+into)\s+"
+                r"(?:a\s+)?(?:multi[- ]year\s+)?(?:strategic\s+)?"
+                r"(?:agreement|partnership|contract)\b",
+                re.I,
+            ),
+            re.compile(
+                r"\b(?:expand(?:s|ed|ing)?|extend(?:s|ed|ing)?)\s+"
+                r"(?:its\s+|their\s+)?(?:strategic\s+)?partnership\b",
+                re.I,
+            ),
+            re.compile(
+                r"\b(?:will\s+build|building|opens?|opening|"
+                r"invest(?:s|ed|ing)\s+\$?\d)\b",
+                re.I,
+            ),
         )
     ):
         return None
