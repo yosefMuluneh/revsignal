@@ -361,6 +361,15 @@ def test_ignores_copilot_release_note_navigation_expansion() -> None:
     assert extract_signals(text, "article_text") == []
 
 
+def test_ignores_markdown_list_navigation_instructions() -> None:
+    text = (
+        "* Expand detailed research sections to review stakeholders and risks. "
+        "2. Expand the full report to see additional context."
+    )
+
+    assert extract_signals(text, "article_text") == []
+
+
 def test_ignores_generic_release_notes_page_description() -> None:
     text = (
         "This page lists the latest features and improvements for Microsoft 365 Copilot. "
