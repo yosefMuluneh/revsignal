@@ -11,11 +11,15 @@ def test_queries_cover_company_owned_launches_expansion_and_partnerships() -> No
         today=date(2026, 12, 17),
     )
     assert len(queries) == 4
-    assert queries[0].startswith("site:microsoft.com")
-    assert "after:2025-12-17" in queries[0]
-    assert any("investment OR expansion" in query for query in queries)
-    assert any("partnership OR customer" in query for query in queries)
-    assert all("after:2025-12-17" in query for query in queries)
+    assert "Microsoft microsoft.com" in queries[0]
+    assert "official company announcements" in queries[0]
+    assert any("investment expansion data center capacity" in query for query in queries)
+    assert any("partnerships customers contracts deployments" in query for query in queries)
+    # Avoid search operators that cause Serper to return opaque Google redirect URLs.
+    assert all("site:" not in query for query in queries)
+    assert all("after:" not in query for query in queries)
+    assert all(" OR " not in query for query in queries)
+    assert all(" since December 2025" in query for query in queries)
 
 
 def test_query_limit_is_bounded() -> None:

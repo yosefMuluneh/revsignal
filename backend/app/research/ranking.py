@@ -28,24 +28,8 @@ _LOW_VALUE_TITLE_PATTERNS = (
                r"september|october|november|december)\s+20\d{2}\s+announcements?\b", re.I),
     re.compile(r"\b(?:full\s+)?recap\b|\broundup\b|\bannouncements?\s+guide\b", re.I),
     re.compile(r"\bturn\s+.+\s+announcements?\s+into\b", re.I),
-    re.compile(r"\bpartner\s+benefits?\s+packages?\b", re.I),
-)
-_CONCRETE_EVENT_PATTERNS = (
-    re.compile(r"\bannounc(?:e|es|ed|ing)\b", re.I),
-    re.compile(r"\blaunch(?:es|ed|ing)?\b", re.I),
-    re.compile(r"\b(?:generally\s+available|made\s+available|now\s+available)\b", re.I),
-    re.compile(
-        r"\b(?:sign(?:s|ed|ing)?|enter(?:s|ed|ing)\s+into)\s+"
-        r"(?:a\s+)?(?:multi[- ]year\s+)?(?:strategic\s+)?"
-        r"(?:agreement|partnership|contract)\b",
-        re.I,
-    ),
-    re.compile(
-        r"\b(?:expand(?:s|ed|ing)?|extend(?:s|ed|ing)?)\s+"
-        r"(?:its\s+|their\s+)?(?:strategic\s+)?partnership\b",
-        re.I,
-    ),
-    re.compile(r"\b(?:will\s+build|building|opens?|opening|invest(?:s|ed|ing)\s+\$?\d)\b", re.I),
+    re.compile(r"\b(?:expanded|new|updated)\s+partner\s+benefits?\b", re.I),
+    re.compile(r"^partner benefits? packages?$", re.I),
 )
 _LOW_VALUE_SNIPPET_PHRASES = (
     "announcements recap",
@@ -53,14 +37,7 @@ _LOW_VALUE_SNIPPET_PHRASES = (
     "highlights ai, agents, and platform updates",
     "new capabilities, promotions, offers, markets, or changes to existing offers",
     "benefits, designations, specializations, and incentives",
-    "partner benefits packages",
-)
-_LOW_VALUE_SNIPPET_PHRASES = (
-    "announcements recap",
-    "full recap",
-    "highlights ai, agents, and platform updates",
-    "new capabilities, promotions, offers, markets, or changes to existing offers",
-    "benefits, designations, specializations, and incentives",
+    "hi community,",
 )
 _STOP_WORDS = {
     "about", "across", "after", "and", "company", "for", "from", "into",
@@ -136,6 +113,8 @@ def _is_low_value_page(title: str, snippet: str, path: str) -> bool:
     normalized_snippet = " ".join(snippet.lower().split())
     if any(part in path for part in _LOW_VALUE_PATHS):
         return True
+    if "partner-benefits" in path or "partner_benefits" in path:
+        return True
     monthly_announcement_path = re.search(
         r"/20\d{2}-(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)",
         path,
@@ -207,20 +186,36 @@ def score_search_result(
 
     company_mentioned = bool(company_tokens & content_tokens)
     company_owned = _is_company_host(host, company_domain)
-    # A third-party page must explicitly mention the target company in its
-    # title or snippet; topical overlap alone is not account-level evidence.
     if not company_mentioned and not company_owned:
         return None
-    # Third-party commentary must describe a concrete event, not merely discuss
-    # the company's broad strategy or market position.
     if not company_owned and not any(
-        pattern.search(combined) for pattern in _CONCRETE_EVENT_PATTERNS
+        pattern.search(combined) for pattern in (
+            re.compile(r"\bannounc(?:e|es|ed|ing)\b", re.I),
+            re.compile(r"\blaunch(?:es|ed|ing)?\b", re.I),
+            re.compile(r"\b(?:generally\s+available|made\s+available|now\s+available)\b", re.I),
+            re.compile(
+                r"\b(?:sign(?:s|ed|ing)?|enter(?:s|ed|ing)\s+into)\s+"
+                r"(?:a\s+)?(?:multi[- ]year\s+)?(?:strategic\s+)?"
+                r"(?:agreement|partnership|contract)\b",
+                re.I,
+            ),
+            re.compile(
+                r"\b(?:expand(?:s|ed|ing)?|extend(?:s|ed|ing)?)\s+"
+                r"(?:its\s+|their\s+)?(?:strategic\s+)?partnership\b",
+                re.I,
+            ),
+            re.compile(
+                r"\b(?:will\s+build|building|opens?|opening|"
+                r"invest(?:s|ed|ing)\s+\$?\d)\b",
+                re.I,
+            ),
+        )
     ):
         return None
     if company_mentioned:
         score += 2.0
 
-    if _is_company_host(host, company_domain):
+    if company_owned:
         score += 2.5
     elif any(host == trusted or host.endswith("." + trusted) for trusted in (
         "aboutamazon.com", "abc.xyz", "blog.google", "apple.com",

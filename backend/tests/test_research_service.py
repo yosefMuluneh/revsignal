@@ -1,3 +1,4 @@
+import os
 from datetime import UTC, datetime
 
 import pytest
@@ -51,6 +52,20 @@ def db_session():
     Base.metadata.create_all(engine)
     with Session(engine, expire_on_commit=False) as db:
         yield db
+    engine.dispose()
+
+
+@pytest.fixture
+def postgres_db_session():
+    database_url = os.getenv("TEST_DATABASE_URL")
+    if not database_url:
+        pytest.skip("TEST_DATABASE_URL is not configured.")
+    engine = create_engine(database_url)
+    Base.metadata.drop_all(engine)
+    Base.metadata.create_all(engine)
+    with Session(engine, expire_on_commit=False) as db:
+        yield db
+    Base.metadata.drop_all(engine)
     engine.dispose()
 
 
@@ -273,3 +288,155 @@ def test_provider_failure_marks_run_failed_and_rolls_back_partial_data(
     assert run.completed_at is not None
     assert db_session.scalars(select(Source)).all() == []
     assert db_session.scalars(select(EvidenceRecord)).all() == []
+
+
+def test_resolved_duplicate_source_is_merged_without_losing_run_evidence(
+    db_session: Session, monkeypatch
+) -> None:
+    from app.research import service
+
+    original_merge = service._merge_source_records
+
+    def merge_with_loaded_relationships(db, source, existing, current_link):
+        # Reproduce the loaded parent-side collections that made the ORM schedule
+        # NOT NULL foreign keys for NULL during Session.delete(source).
+        _ = source.evidence
+        _ = source.runs
+        _ = source.signals
+        _ = existing.evidence
+        _ = existing.runs
+        _ = existing.signals
+        return original_merge(db, source, existing, current_link)
+
+    monkeypatch.setattr(service, "_merge_source_records", merge_with_loaded_relationships)
+
+    canonical = Source(
+        canonical_url="https://news.example.org/canonical-article",
+        url="https://news.example.org/canonical-article",
+        title="Existing canonical source",
+        snippet="Existing source snippet.",
+        domain="news.example.org",
+        published_at="Dec 10, 2026",
+        provider="fake",
+        provider_metadata={},
+    )
+    db_session.add(canonical)
+    db_session.commit()
+
+    article = "Example Inc announced a major product launch. " * 4
+    fetched_at = datetime.now(UTC)
+    monkeypatch.setattr(
+        service,
+        "fetch_article",
+        lambda *args, **kwargs: ArticleFetchResult(
+            "extracted",
+            article,
+            "trafilatura",
+            fetched_at,
+            final_url="https://news.example.org/canonical-article",
+        ),
+    )
+    run = execute_research(
+        db_session,
+        ResearchRequest(
+            company_name="Example Inc",
+            domain="example.com",
+            objective="recent product launches and expansion signals",
+        ),
+        FakeProvider(),
+        Settings(serper_api_key="test", research_max_queries=4),
+    )
+
+    sources = db_session.scalars(select(Source)).all()
+    links = db_session.scalars(select(ResearchRunSource)).all()
+    evidence = db_session.scalars(select(EvidenceRecord)).all()
+
+    assert run.status == "completed"
+    assert len(sources) == 1
+    assert sources[0].id == canonical.id
+    assert sources[0].canonical_url == "https://news.example.org/canonical-article"
+    assert sources[0].domain == "news.example.org"
+    assert len(links) == 1
+    assert links[0].source_id == canonical.id
+    assert links[0].url == "https://news.example.org/canonical-article"
+    assert len(evidence) == 2
+    assert all(item.source_id == canonical.id for item in evidence)
+    assert any(item.evidence_type == "article_text" for item in evidence)
+
+
+
+def test_postgres_source_merge_preserves_non_null_foreign_keys(
+    postgres_db_session: Session, monkeypatch
+) -> None:
+    from app.research import service
+
+    original_merge = service._merge_source_records
+
+    def merge_with_loaded_relationships(db, source, existing, current_link):
+        _ = source.evidence
+        _ = source.runs
+        _ = source.signals
+        _ = existing.evidence
+        _ = existing.runs
+        _ = existing.signals
+        return original_merge(db, source, existing, current_link)
+
+    monkeypatch.setattr(service, "_merge_source_records", merge_with_loaded_relationships)
+    canonical = Source(
+        canonical_url="https://news.example.org/canonical-article",
+        url="https://news.example.org/canonical-article",
+        title="Canonical article",
+        snippet="Canonical snippet.",
+        domain="news.example.org",
+        published_at="Dec 10, 2026",
+        provider="fake",
+        provider_metadata={},
+    )
+    postgres_db_session.add(canonical)
+    postgres_db_session.commit()
+
+    request = ResearchRequest(
+        company_name="Example Inc",
+        domain="example.com",
+        objective="recent product launches and expansion signals",
+    )
+    previous_run = execute_research(
+        postgres_db_session,
+        request,
+        FakeProvider(),
+        Settings(
+            serper_api_key="test",
+            research_max_queries=4,
+            research_article_fetch_enabled=False,
+        ),
+    )
+    assert previous_run.status == "completed"
+
+    article = "Example Inc announced a major product launch. " * 4
+    monkeypatch.setattr(
+        service,
+        "fetch_article",
+        lambda *args, **kwargs: ArticleFetchResult(
+            "extracted",
+            article,
+            "trafilatura",
+            datetime.now(UTC),
+            final_url="https://news.example.org/canonical-article",
+        ),
+    )
+    run = execute_research(
+        postgres_db_session,
+        request,
+        FakeProvider(),
+        Settings(serper_api_key="test", research_max_queries=4),
+    )
+
+    assert run.status == "completed"
+    sources = postgres_db_session.scalars(select(Source)).all()
+    links = postgres_db_session.scalars(select(ResearchRunSource)).all()
+    evidence = postgres_db_session.scalars(select(EvidenceRecord)).all()
+    assert len(sources) == 1
+    assert len(links) == 2
+    assert all(link.source_id == canonical.id for link in links)
+    assert len(evidence) == 3
+    assert all(item.source_id == canonical.id for item in evidence)

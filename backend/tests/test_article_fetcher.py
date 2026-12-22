@@ -67,3 +67,27 @@ def test_article_fetcher_reports_timeout(monkeypatch: pytest.MonkeyPatch) -> Non
 
     assert result.status == "failed"
     assert result.error_code == "timeout"
+
+def test_article_fetcher_preserves_validated_redirect_destination(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    real_client = httpx.Client
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.host == "8.8.8.8":
+            return httpx.Response(
+                302,
+                headers={"location": "https://1.1.1.1/publisher-article"},
+                request=request,
+            )
+        return httpx.Response(403, request=request)
+
+    def client_factory(**kwargs):
+        return real_client(transport=httpx.MockTransport(handler), **kwargs)
+
+    monkeypatch.setattr(article_fetcher.httpx, "Client", client_factory)
+
+    result = fetch_article("https://8.8.8.8/google-wrapper")
+
+    assert result.error_code == "http_status_403"
+    assert result.final_url == "https://1.1.1.1/publisher-article"

@@ -10,8 +10,6 @@ htmlcov/
 venv/
 
 # Environment / secrets
-.env
-.env.*
 !.env.example
 
 # Node
@@ -21,7 +19,6 @@ dist/
 coverage/
 
 # Editors / OS
-.vscode/
 .idea/
 .DS_Store
 Thumbs.db
@@ -35,3 +32,4 @@ Thumbs.db
 
 # TypeScript build artifacts
 *.tsbuildinfo
+config.bat

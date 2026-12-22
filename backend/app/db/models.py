@@ -36,6 +36,9 @@ class ResearchRun(Base):
     evidence: Mapped[list[EvidenceRecord]] = relationship(
         back_populates="run", cascade="all, delete-orphan"
     )
+    signals: Mapped[list[SignalRecord]] = relationship(
+        back_populates="run", cascade="all, delete-orphan"
+    )
 
 
 class Source(Base):
@@ -54,6 +57,7 @@ class Source(Base):
     provider_metadata: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
     runs: Mapped[list[ResearchRunSource]] = relationship(back_populates="source")
     evidence: Mapped[list[EvidenceRecord]] = relationship(back_populates="source")
+    signals: Mapped[list[SignalRecord]] = relationship(back_populates="source")
 
 
 class ResearchRunSource(Base):
@@ -103,3 +107,37 @@ class EvidenceRecord(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     run: Mapped[ResearchRun] = relationship(back_populates="evidence")
     source: Mapped[Source] = relationship(back_populates="evidence")
+    signals: Mapped[list[SignalRecord]] = relationship(back_populates="evidence")
+
+
+class SignalRecord(Base):
+    __tablename__ = "signal_records"
+    __table_args__ = (
+        UniqueConstraint("run_id", "source_id", "dedupe_key", name="uq_signal_run_source_dedupe"),
+    )
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    run_id: Mapped[str] = mapped_column(
+        ForeignKey("research_runs.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    source_id: Mapped[str] = mapped_column(
+        ForeignKey("sources.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    evidence_id: Mapped[str] = mapped_column(
+        ForeignKey("evidence_records.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    category: Mapped[str] = mapped_column(String(50), nullable=False)
+    polarity: Mapped[str] = mapped_column(String(20), nullable=False)
+    claim_text: Mapped[str] = mapped_column(Text, nullable=False)
+    evidence_quote: Mapped[str] = mapped_column(Text, nullable=False)
+    evidence_start: Mapped[int] = mapped_column(Integer, nullable=False)
+    evidence_end: Mapped[int] = mapped_column(Integer, nullable=False)
+    confidence: Mapped[float] = mapped_column(Float, nullable=False)
+    source_authority: Mapped[str] = mapped_column(String(20), nullable=False)
+    extraction_method: Mapped[str] = mapped_column(String(40), nullable=False)
+    dedupe_key: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    run: Mapped[ResearchRun] = relationship(back_populates="signals")
+    source: Mapped[Source] = relationship(back_populates="signals")
+    evidence: Mapped[EvidenceRecord] = relationship(back_populates="signals")
