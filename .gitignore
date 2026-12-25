@@ -10,6 +10,8 @@ htmlcov/
 venv/
 
 # Environment / secrets
+.env
+.env.*
 !.env.example
 
 # Node
@@ -32,4 +34,3 @@ Thumbs.db
 
 # TypeScript build artifacts
 *.tsbuildinfo
-config.bat
