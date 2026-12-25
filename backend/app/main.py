@@ -4,9 +4,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.routes.health import router as health_router
 from app.core.config import get_settings
 
-import utils.transport
-import utils.session
 settings = get_settings()
+
 app = FastAPI(
     title=settings.app_name,
     version="0.1.0",
