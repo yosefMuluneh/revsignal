@@ -147,9 +147,7 @@ def execute_research(
                         db.flush()
                     source = candidate_source
                 except IntegrityError:
-                    source = db.scalar(
-                        select(Source).where(Source.canonical_url == canonical_url)
-                    )
+                    source = db.scalar(select(Source).where(Source.canonical_url == canonical_url))
                     if source is None:
                         raise
 
@@ -222,10 +220,13 @@ def execute_research(
         db.flush()
         _extract_run_signals(db, run)
         run.status = (
-            "partial" if failed_queries and candidates else
-            "failed" if failed_queries and not candidates else
-            "completed" if candidates else
-            "no_results"
+            "partial"
+            if failed_queries and candidates
+            else "failed"
+            if failed_queries and not candidates
+            else "completed"
+            if candidates
+            else "no_results"
         )
         if failed_queries:
             run.error_message = (
