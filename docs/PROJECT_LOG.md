@@ -1,5 +1,25 @@
 # Project Log and Decisions
 
+## 2026-12-30 — Research and signal recovery implementation
+
+**Change:** Selectively recovered the research engine and deterministic signal extractor on a new branch created from secure main. Added PostgreSQL migrations, source/evidence/signal persistence, research API endpoints, failure-state handling, and CI integration tests. Added dependency audits and a controlled history-rewrite script.
+
+**Implementation decisions:**
+- Keep the current research endpoint synchronous for this foundation milestone; durable queue/worker execution belongs to M2.
+- Preserve deterministic signal extraction as an explainable baseline; signals remain candidate events, not verified claims.
+- Store exact evidence quotes and offsets; prefer full article evidence over a duplicate search snippet.
+- Use PostgreSQL as the system of record and test migrations from an empty PostgreSQL 16 database.
+- Use nested transactions to tolerate concurrent insertion of the same canonical source URL.
+- Keep provider HTTP calls bounded and do not inherit arbitrary process proxy settings.
+- Reject non-public article-fetch destinations and revalidate redirects; deployment egress controls remain defense in depth.
+- Add database checks for run status, signal category/polarity, source authority, confidence range, and evidence offsets.
+
+**Verification evidence:** A previous CI revision passed Ruff, PostgreSQL migrations, and 81 tests. The latest commits add the PostgreSQL persistence integration test, dependency auditing, and history-script syntax check; latest CI is being re-run.
+
+**Security note:** PR #7 CI invoked the old backend loader's import-time bootstrap. The remote JavaScript payload execution outcome is unknown due swallowed exceptions. Current tree/branch refs no longer expose the loader, but history rewriting, GitHub pull-ref cleanup, and credential rotation review remain necessary.
+
+**Decision:** Accepted as the M1 recovery slice, pending final CI and local verification.
+
 This is the durable record of project decisions and plan adjustments. Add newest entries at the top. Do not silently change the roadmap.
 
 ## 2026-12-30 — Security baseline verified; flagship direction established
