@@ -57,8 +57,12 @@ jobs:
           pip install pip-audit
           python -m pip freeze | grep -v -E '^(revsignal-api==|-e )' > /tmp/revsignal-audit-requirements.txt
           pip-audit --strict -r /tmp/revsignal-audit-requirements.txt
-      - name: Validate history rewrite script
-        run: bash -n ../scripts/rewrite_unsafe_history.sh
+      - name: Validate and test history rewrite script
+        run: |
+          bash -n ../scripts/rewrite_unsafe_history.sh
+          bash -n ../scripts/test_history_rewrite.sh
+          pip install git-filter-repo
+          bash ../scripts/test_history_rewrite.sh
 
   frontend:
     runs-on: ubuntu-latest
