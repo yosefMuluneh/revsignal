@@ -27,14 +27,17 @@ class ResearchRequest(BaseModel):
         if "://" in candidate:
             candidate = urlsplit(candidate).hostname or ""
         candidate = candidate.split("/", 1)[0].split(":", 1)[0]
-        if not candidate or len(candidate) > 253 or any(
-            not label or len(label) > 63 or label.startswith("-") or label.endswith("-")
-            for label in candidate.split(".")
+        if (
+            not candidate
+            or len(candidate) > 253
+            or any(
+                not label or len(label) > 63 or label.startswith("-") or label.endswith("-")
+                for label in candidate.split(".")
+            )
         ):
             raise ValueError("Enter a valid company domain.")
         invalid_label = any(
-            not all(ch.isalnum() or ch == "-" for ch in label)
-            for label in candidate.split(".")
+            not all(ch.isalnum() or ch == "-" for ch in label) for label in candidate.split(".")
         )
         if invalid_label:
             raise ValueError("Enter a valid company domain.")
