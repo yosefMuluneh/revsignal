@@ -29,7 +29,7 @@ The current main tree does not contain root `.env`, `frontend/init`, or `backend
 - PR #10's two reported CI workflow runs completed successfully.
 - The push workflow run for the merged `main` commit completed successfully.
 - The current combined commit status endpoint returned no individual status objects; the Actions run is the positive CI evidence.
-- PR #12 adds PostgreSQL migration testing, pytest, Ruff lint/format checks, npm ci/npm audit, pip-audit, and a local fixture test for the history-rewrite script. Its first pip-audit run flagged pytest 8.4.2 (PYSEC-2026-1845; fixed in 9.0.3), so the development dependency was upgraded to pytest >=9.0.3,<10.0 and CI is re-running. These checks are not on main until PR #12 is merged.
+- PR #12 adds PostgreSQL migration testing, pytest, Ruff lint/format checks, npm ci/npm audit, pip-audit, and a local fixture test for the history-rewrite script. The first pip-audit run flagged pytest 8.4.2 (PYSEC-2026-1845; fixed in 9.0.3); the dev dependency was upgraded to pytest >=9.0.3,<10.0. Latest CI now passes, reports no known Python vulnerabilities, and the history-rewrite fixture passes. These checks are not on main until PR #12 is merged.
 
 ## 3. Historical branches that must not be merged as-is
 
