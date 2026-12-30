@@ -13,9 +13,7 @@ router = APIRouter(prefix="/api/v1/research-runs", tags=["research"])
 
 
 def to_response(run: ResearchRun) -> dict:
-    ordered_links = sorted(
-        run.sources, key=lambda link: link.relevance_score, reverse=True
-    )
+    ordered_links = sorted(run.sources, key=lambda link: link.relevance_score, reverse=True)
     return {
         "id": run.id,
         "company_name": run.company_name,
@@ -34,9 +32,7 @@ def to_response(run: ResearchRun) -> dict:
                 "snippet": link.snippet if link.snippet is not None else link.source.snippet,
                 "domain": link.source.domain,
                 "published_at": (
-                    link.published_at
-                    if link.published_at is not None
-                    else link.source.published_at
+                    link.published_at if link.published_at is not None else link.source.published_at
                 ),
                 "retrieved_at": link.retrieved_at,
                 "provider": link.provider or link.source.provider,
@@ -90,9 +86,7 @@ def _run_query():
 
 
 @router.post("", response_model=ResearchRunResponse, status_code=201)
-def create_research_run(
-    request: ResearchRequest, db: Session = Depends(get_db)
-) -> dict:
+def create_research_run(request: ResearchRequest, db: Session = Depends(get_db)) -> dict:
     settings = get_settings()
     run = execute_research(db, request, SerperSearchProvider(settings), settings)
     return to_response(run)
