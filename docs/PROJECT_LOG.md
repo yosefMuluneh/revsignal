@@ -14,7 +14,7 @@
 - Reject non-public article-fetch destinations and revalidate redirects; deployment egress controls remain defense in depth.
 - Add database checks for run status, signal category/polarity, source authority, confidence range, and evidence offsets.
 
-**Verification evidence:** A previous CI revision passed Ruff, PostgreSQL migrations, and 81 tests. The latest commits add the PostgreSQL persistence integration test, dependency auditing, and history-script syntax check; latest CI is being re-run.
+**Verification evidence:** CI passed Ruff, Ruff formatting, fresh PostgreSQL migrations, and the expanded pytest suite. npm audit passed. pip-audit identified pytest 8.4.2 (PYSEC-2026-1845; fixed in 9.0.3); the development dependency was raised to pytest >=9.0.3,<10.0 and CI is re-running. The isolated history-rewrite fixture is also part of CI.
 
 **Security note:** The unsafe loader exists in commit `8a2e...` in main ancestry, but it is distinct from PR #7's recorded head/merge commit. The inspected main/PR8/PR9 CI runs failed backend lint before tests; their frontend builds failed at `atob()` before remote fetch/eval. No inspected CI run proves the remote payload executed. Local/deployment execution remains unknown. History rewriting, GitHub pull-ref cleanup, and historical secret review remain necessary.
 
