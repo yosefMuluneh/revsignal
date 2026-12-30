@@ -1,6 +1,6 @@
 # Git History Cleanup Procedure
 
-> **Status:** Prepared, not yet executed. Do not claim the repository history is clean until the procedure has been run and verified.
+> **Status:** Prepared and tested against an isolated Git fixture in CI, but not yet executed against the real repository. Do not claim the repository history is clean until the real rewrite has been run and verified.
 
 ## Why this is required
 
