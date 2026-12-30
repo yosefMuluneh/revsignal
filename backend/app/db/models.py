@@ -10,6 +10,7 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
     Integer,
     String,
@@ -114,6 +115,9 @@ class ResearchRunSource(Base):
 class EvidenceRecord(Base):
     __tablename__ = "evidence_records"
     __table_args__ = (
+        UniqueConstraint(
+            "id", "run_id", "source_id", name="uq_evidence_identity"
+        ),
         Index("ix_evidence_records_run_id", "run_id"),
         Index("ix_evidence_records_source_id", "source_id"),
     )
@@ -146,6 +150,12 @@ class SignalRecord(Base):
     __table_args__ = (
         UniqueConstraint(
             "run_id", "source_id", "dedupe_key", name="uq_signal_run_source_dedupe"
+        ),
+        ForeignKeyConstraint(
+            ["evidence_id", "run_id", "source_id"],
+            ["evidence_records.id", "evidence_records.run_id", "evidence_records.source_id"],
+            ondelete="CASCADE",
+            name="fk_signal_evidence_same_run_source",
         ),
         CheckConstraint(
             "category IN ('financial_performance', 'partnership', 'customer_win', "
@@ -180,9 +190,7 @@ class SignalRecord(Base):
     source_id: Mapped[str] = mapped_column(
         ForeignKey("sources.id", ondelete="CASCADE"), nullable=False
     )
-    evidence_id: Mapped[str] = mapped_column(
-        ForeignKey("evidence_records.id", ondelete="CASCADE"), nullable=False
-    )
+    evidence_id: Mapped[str] = mapped_column(String(36), nullable=False)
     category: Mapped[str] = mapped_column(String(50), nullable=False)
     polarity: Mapped[str] = mapped_column(String(20), nullable=False)
     claim_text: Mapped[str] = mapped_column(Text, nullable=False)
