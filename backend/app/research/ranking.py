@@ -4,28 +4,87 @@ from urllib.parse import urlsplit
 
 
 _SIGNAL_TERMS = {
-    "acquire", "acquisition", "agreement", "announce", "announced", "announcement",
-    "availability", "available", "contract", "deploy", "deployment", "expand",
-    "expanded", "expansion", "facility", "growth", "invest", "investment",
-    "launch", "launched", "launching", "opens", "opening", "partnership",
-    "partnered", "partners", "release", "released", "rollout", "unveil", "unveiled",
-    "customer", "customers", "capacity", "datacenter", "data center",
+    "acquire",
+    "acquisition",
+    "agreement",
+    "announce",
+    "announced",
+    "announcement",
+    "availability",
+    "available",
+    "contract",
+    "deploy",
+    "deployment",
+    "expand",
+    "expanded",
+    "expansion",
+    "facility",
+    "growth",
+    "invest",
+    "investment",
+    "launch",
+    "launched",
+    "launching",
+    "opens",
+    "opening",
+    "partnership",
+    "partnered",
+    "partners",
+    "release",
+    "released",
+    "rollout",
+    "unveil",
+    "unveiled",
+    "customer",
+    "customers",
+    "capacity",
+    "datacenter",
+    "data center",
 }
 _NOISE_TERMS = {
-    "crash", "error", "fix", "issue", "login", "not working", "problem",
-    "question", "questions", "support", "troubleshooting", "how to", "tutorial",
+    "crash",
+    "error",
+    "fix",
+    "issue",
+    "login",
+    "not working",
+    "problem",
+    "question",
+    "questions",
+    "support",
+    "troubleshooting",
+    "how to",
+    "tutorial",
 }
 _SOCIAL_HOSTS = {
-    "facebook.com", "instagram.com", "linkedin.com", "reddit.com",
-    "tiktok.com", "x.com", "twitter.com", "youtube.com",
+    "facebook.com",
+    "instagram.com",
+    "linkedin.com",
+    "reddit.com",
+    "tiktok.com",
+    "x.com",
+    "twitter.com",
+    "youtube.com",
 }
 _LOW_VALUE_PATHS = (
-    "/events/", "/event/", "/recap", "/recaps", "/tag/", "/category/",
-    "/topics/", "/topic/", "/archive", "/archives", "/search",
+    "/events/",
+    "/event/",
+    "/recap",
+    "/recaps",
+    "/tag/",
+    "/category/",
+    "/topics/",
+    "/topic/",
+    "/archive",
+    "/archives",
+    "/search",
 )
 _LOW_VALUE_TITLE_PATTERNS = (
-    re.compile(r"\b(?:january|february|march|april|may|june|july|august|"
-               r"september|october|november|december)\s+20\d{2}\s+announcements?\b", re.I),
+    re.compile(
+        r"\b(?:january|february|march|april|may|june|july|august|"
+        r"september|october|november|december)\s+20\d{2}\s+announcements?\b",
+        re.I,
+    ),
     re.compile(r"\b(?:full\s+)?recap\b|\broundup\b|\bannouncements?\s+guide\b", re.I),
     re.compile(r"\bturn\s+.+\s+announcements?\s+into\b", re.I),
     re.compile(r"\bpartner\s+benefits?\s+packages?\b", re.I),
@@ -63,9 +122,28 @@ _LOW_VALUE_SNIPPET_PHRASES = (
     "benefits, designations, specializations, and incentives",
 )
 _STOP_WORDS = {
-    "about", "across", "after", "and", "company", "for", "from", "into",
-    "latest", "new", "recent", "signal", "signals", "the", "their", "this",
-    "with", "year", "product", "products", "launches", "expansion",
+    "about",
+    "across",
+    "after",
+    "and",
+    "company",
+    "for",
+    "from",
+    "into",
+    "latest",
+    "new",
+    "recent",
+    "signal",
+    "signals",
+    "the",
+    "their",
+    "this",
+    "with",
+    "year",
+    "product",
+    "products",
+    "launches",
+    "expansion",
 }
 
 
@@ -222,10 +300,17 @@ def score_search_result(
 
     if _is_company_host(host, company_domain):
         score += 2.5
-    elif any(host == trusted or host.endswith("." + trusted) for trusted in (
-        "aboutamazon.com", "abc.xyz", "blog.google", "apple.com",
-        "newsroom.ibm.com", "ibm.com",
-    )):
+    elif any(
+        host == trusted or host.endswith("." + trusted)
+        for trusted in (
+            "aboutamazon.com",
+            "abc.xyz",
+            "blog.google",
+            "apple.com",
+            "newsroom.ibm.com",
+            "ibm.com",
+        )
+    ):
         score += 1.5
 
     if not result.published_at:
