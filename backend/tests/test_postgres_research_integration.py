@@ -61,17 +61,20 @@ def test_research_persistence_round_trip_on_postgresql() -> None:
                 assert len(run.sources) == 1
                 assert len(run.evidence) == 1
                 assert run.evidence[0].source_id == run.sources[0].source_id
-                assert session.scalar(
-                    select(Source).where(Source.canonical_url == unique_url)
-                ) is not None
-                assert session.scalar(
-                    select(ResearchRunSource).where(
-                        ResearchRunSource.run_id == run.id
+                assert (
+                    session.scalar(select(Source).where(Source.canonical_url == unique_url))
+                    is not None
+                )
+                assert (
+                    session.scalar(
+                        select(ResearchRunSource).where(ResearchRunSource.run_id == run.id)
                     )
-                ) is not None
-                assert session.scalar(
-                    select(EvidenceRecord).where(EvidenceRecord.run_id == run.id)
-                ) is not None
+                    is not None
+                )
+                assert (
+                    session.scalar(select(EvidenceRecord).where(EvidenceRecord.run_id == run.id))
+                    is not None
+                )
             finally:
                 session.close()
                 outer_transaction.rollback()
