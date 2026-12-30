@@ -1,9 +1,13 @@
 RevSignal database migrations.
 
 Create a migration after defining SQLAlchemy models:
+
     alembic revision --autogenerate -m "describe schema change"
 
 Apply migrations:
+
     alembic upgrade head
 
-The foundation currently has no application tables.
+The research foundation migrations create research runs, canonical sources, run-specific source observations, source-linked evidence, article extraction diagnostics, and deterministic signal records.
+
+CI applies all migrations to an empty PostgreSQL 16 database before running tests. Do not edit a migration that has already been applied in a shared environment; add a new forward migration instead.

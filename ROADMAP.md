@@ -3,7 +3,7 @@
 > **Product:** Autonomous Market & Revenue Intelligence Platform  
 > **Positioning:** Hybrid market intelligence + revenue intelligence  
 > **Ambition:** Flagship, production-minded AI/agent engineering project  
-> **Current milestone:** M0 complete; M1 is next  
+> **Current milestone:** M0 security remediation merged; M1 research/signal recovery in progress  
 > **Canonical design:** [Product Vision](docs/PRODUCT_VISION.md) · [Architecture](docs/ARCHITECTURE.md)
 
 ## Product objective
@@ -34,13 +34,17 @@ The product is not a generic chatbot. **Research first, verify evidence, reason 
 - [x] Remove tracked root `.env` placeholder and ignore `.env` / `.env.*`, preserving `.env.example`.
 - [x] Merge [PR #10](https://github.com/yosefMuluneh/revsignal/pull/10) into `main`.
 - [x] Confirm latest CI run on merged `main` passed.
+- [ ] Complete a full Git history rewrite and all-object secret scan; remove unsafe blobs from reachable history.
+- [ ] Delete stale branch refs after recovery (branch refs currently reset to secure `main`).
 - [ ] Complete local security checks and dependency review.
-- [ ] Review historical exposure: determine whether compromised code was ever executed and whether any credentials need rotation.
+- [ ] Review historical exposure: inspect local/deployment execution and rotate credentials that may have been present; inspected CI logs do not prove remote payload execution.
 - [ ] Add repository branch protection / required checks when available.
 
 **Exit status:** the security cleanup is merged and current `main` is the safe starting baseline for new work. This is not a claim that every historical commit or old feature branch is safe.
 
-### M1 — Research and signal foundation (next)
+### M1 — Research and signal foundation
+
+**Status: In progress.** Recovery PR #12 contains the selective research-engine and signal-extraction port, six migrations, PostgreSQL integration coverage, and dependency-audit CI. Domain/ownership hardening and final local verification remain.
 
 Recover the useful research and deterministic signal work from PRs #8 and #9, but reconstruct it on a fresh branch from secure `main`. Do not merge either historical PR as-is.
 
@@ -164,8 +168,8 @@ Replace the current Vite placeholder with a Next.js App Router application.
 
 | Milestone | Status |
 |---|---|
-| M0 — Security recovery | Complete; follow-up audit remains |
-| M1 — Research and signal foundation | Next |
+| M0 — Security recovery | Current tree clean; historical loader remains in ancestry; no inspected CI run proves payload execution; history purge and exposure review remain |
+| M1 — Research and signal foundation | In progress — PR #12 (research + signal recovery) |
 | M2 — Durable agent execution | Planned |
 | M3 — Intelligence and opportunities | Planned |
 | M4 — Next.js product application | Planned |

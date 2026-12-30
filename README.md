@@ -2,47 +2,43 @@
 
 **Autonomous Market & Revenue Intelligence Platform**
 
-RevSignal investigates companies, competitors, markets, and industries; gathers and verifies source-backed evidence; extracts business signals; develops commercial opportunity hypotheses; and produces actionable intelligence reports with transparent provenance.
+RevSignal investigates companies, competitors, markets, and industries; gathers source-backed evidence; extracts business signals; and will progressively add evidence verification, opportunity reasoning, and agent-generated intelligence reports.
 
-It is not a generic chatbot. Its core workflow is: **research → verify evidence → reason → recommend**.
+The core principle is **research first, verify evidence, reason over verified information, recommend actionable opportunities**.
 
-## Product
+## Current implementation
 
-- Hybrid market intelligence and revenue intelligence.
-- Bounded research plans and observable agent execution.
-- Source-linked evidence, candidate signals, and verified claims.
-- Opportunity hypotheses with explicit rationale and uncertainty.
-- Human-reviewed reports and outreach drafts; no automatic external actions in the initial release.
+The current recovery branch reconstructs the research and signal foundation:
 
-See [Product Vision](docs/PRODUCT_VISION.md) for the target user journey and product surfaces.
+- Serper search provider behind an adapter with bounded retries and timeouts.
+- Company-focused, diversified research queries and relevance ranking.
+- Canonical URL normalization and source deduplication.
+- Bounded article retrieval with redirect validation, public-IP checks, response-size limits, and extraction diagnostics.
+- Persisted research runs, sources, source observations, and evidence.
+- Deterministic event extraction with exact evidence offsets and provenance.
+- Research API for creating, listing, and retrieving runs.
+- PostgreSQL migrations and CI migration verification.
 
-## Architecture
+The current execution is synchronous. Durable workers, LangGraph orchestration, claim verification, opportunity reasoning, and the Next.js product interface are later roadmap milestones.
 
-- **Web target:** Next.js App Router, React, TypeScript, Tailwind CSS, shadcn/ui, Motion, Recharts, and React Flow.
-- **API:** Python + FastAPI + Pydantic.
-- **Agent runtime:** LangGraph, one bounded orchestrated workflow.
-- **Workers:** Redis-backed Python workers for long-running research.
-- **Data:** PostgreSQL as system of record; pgvector only if retrieval evaluation justifies it.
-- **Providers:** Serper search and Groq-compatible LLM APIs behind replaceable adapters.
-- **Observability:** OpenTelemetry + LangSmith; custom evaluation suite.
-- **Local development:** Docker Compose.
+## Target architecture
 
-See [Architecture](docs/ARCHITECTURE.md) for system boundaries, data flow, graph design, data model, API contracts, and security constraints.
+- **Web:** Next.js App Router, React, TypeScript, Tailwind CSS, shadcn/ui, Motion, Recharts, and React Flow.
+- **API:** FastAPI + Pydantic.
+- **Agent runtime:** one bounded LangGraph workflow.
+- **Workers:** Redis-backed Python worker process.
+- **Data:** PostgreSQL; pgvector only if retrieval evaluation justifies it.
+- **Providers:** Serper and Groq-compatible APIs behind replaceable adapters.
+- **Observability:** OpenTelemetry + LangSmith, plus a versioned evaluation suite.
 
-## Project status
-
-The security cleanup is merged into `main` (PR #10). The current `main` branch is the baseline for new development. Research and signal functionality from historical PRs #8 and #9 will be selectively recovered on a new branch; neither old branch should be merged wholesale.
-
-Follow [ROADMAP.md](ROADMAP.md) for milestone scope, acceptance criteria, and progress. Record decisions in [docs/PROJECT_LOG.md](docs/PROJECT_LOG.md). The security baseline and remaining checks are tracked in [docs/SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md).
+See [Product Vision](docs/PRODUCT_VISION.md), [Architecture](docs/ARCHITECTURE.md), and [Roadmap](ROADMAP.md).
 
 ## Development
 
-Local setup instructions are in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). Do not commit `.env` files, real credentials, or local data.
+See [Development Guide](docs/DEVELOPMENT.md). Never commit real credentials or `.env` files.
 
-## Working agreement
+## Security baseline
 
-- One focused PR at a time.
-- Start from secure `main`.
-- Run tests and security checks before merge.
-- Pull and verify locally before merging.
-- Keep documentation aligned with implemented behavior.
+Security cleanup PR #10 is merged. The old research and signal branches were not merged wholesale; reviewed code is being selectively recovered on a fresh branch from secure `main`. The removed Ethereum-based JavaScript loader and remote-evaluating Vite bootstrap are not part of this recovery.
+
+See [Security Review](docs/SECURITY_REVIEW.md) for findings and [History Cleanup](docs/HISTORY_CLEANUP.md) for the controlled Git history rewrite procedure.

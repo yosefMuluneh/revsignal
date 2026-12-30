@@ -1,12 +1,35 @@
 name: CI
+
 on:
   push:
     branches: [main, "feature/**"]
   pull_request:
     branches: [main]
+
+permissions:
+  contents: read
+
 jobs:
   backend:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: revsignal_ci
+          POSTGRES_USER: revsignal
+          POSTGRES_PASSWORD: revsignal_ci_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U revsignal -d revsignal_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://revsignal:revsignal_ci_password@localhost:5432/revsignal_ci
+      APP_ENV: test
     defaults:
       run:
         working-directory: backend
@@ -15,16 +38,35 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
       - name: Install backend
         run: |
           python -m pip install --upgrade pip
           pip install -e ".[dev]"
       - name: Lint
         run: ruff check .
+      - name: Check formatting
+        run: ruff format --check .
+      - name: Apply migrations to empty PostgreSQL database
+        run: alembic upgrade head
       - name: Test
         run: pytest
+      - name: Audit Python dependencies
+        run: |
+          pip install pip-audit
+          python -m pip freeze | grep -v -E '^(revsignal-api==|-e )' > /tmp/revsignal-audit-requirements.txt
+          pip-audit --strict -r /tmp/revsignal-audit-requirements.txt
+      - name: Validate and test history rewrite script
+        run: |
+          bash -n ../scripts/rewrite_unsafe_history.sh
+          bash -n ../scripts/test_history_rewrite.sh
+          pip install git-filter-repo
+          bash ../scripts/test_history_rewrite.sh
+
   frontend:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: frontend
@@ -33,7 +75,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
       - name: Install
-        run: npm install
+        run: npm ci
+      - name: Audit frontend dependencies
+        run: npm audit --audit-level=high
       - name: Build
         run: npm run build

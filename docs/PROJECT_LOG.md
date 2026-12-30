@@ -1,5 +1,25 @@
 # Project Log and Decisions
 
+## 2026-12-30 — Research and signal recovery implementation
+
+**Change:** Selectively recovered the research engine and deterministic signal extractor on a new branch created from secure main. Added PostgreSQL migrations, source/evidence/signal persistence, research API endpoints, failure-state handling, and CI integration tests. Added dependency audits and a controlled history-rewrite script.
+
+**Implementation decisions:**
+- Keep the current research endpoint synchronous for this foundation milestone; durable queue/worker execution belongs to M2.
+- Preserve deterministic signal extraction as an explainable baseline; signals remain candidate events, not verified claims.
+- Store exact evidence quotes and offsets; prefer full article evidence over a duplicate search snippet.
+- Use PostgreSQL as the system of record and test migrations from an empty PostgreSQL 16 database.
+- Use nested transactions to tolerate concurrent insertion of the same canonical source URL.
+- Keep provider HTTP calls bounded and do not inherit arbitrary process proxy settings.
+- Reject non-public article-fetch destinations and revalidate redirects; deployment egress controls remain defense in depth.
+- Add database checks for run status, signal category/polarity, source authority, confidence range, and evidence offsets.
+
+**Verification evidence:** Latest CI passed Ruff, Ruff formatting, fresh PostgreSQL 16 migrations, and 87 pytest tests (4 warnings). npm audit passed. pip-audit reported no known vulnerabilities after upgrading pytest to >=9.0.3,<10.0 to address PYSEC-2026-1845. The isolated history-rewrite fixture passed.
+
+**Security note:** The unsafe loader exists in commit `8a2e...` in main ancestry, but it is distinct from PR #7's recorded head/merge commit. The inspected main/PR8/PR9 CI runs failed backend lint before tests; their frontend builds failed at `atob()` before remote fetch/eval. No inspected CI run proves the remote payload executed. Local/deployment execution remains unknown. History rewriting, GitHub pull-ref cleanup, and historical secret review remain necessary.
+
+**Decision:** Accepted as the M1 recovery slice, pending final CI and local verification.
+
 This is the durable record of project decisions and plan adjustments. Add newest entries at the top. Do not silently change the roadmap.
 
 ## 2026-12-30 — Security baseline verified; flagship direction established
@@ -23,9 +43,9 @@ This is the durable record of project decisions and plan adjustments. Add newest
 - PR #10 merged as commit `d6648756de71b4dee57174923e0b9a15637b09e8`.
 - Main tree does not contain root `.env`, `frontend/init`, or `backend/app/utils/session.py`.
 - Current `.gitignore` ignores `.env` and `.env.*`, with `.env.example` explicitly allowed.
-- PR #8 and PR #9 were closed as superseded. The `feature/project-foundation`, `feature/research-engine`, and `feature/signal-extraction` branch trees still contain the removed remote loader and are quarantined; do not check them out or run them. Delete these refs after safely recovering any needed source. Their historical trees include the removed `backend/app/utils/session.py`; do not merge either branch wholesale.
+- PR #8 and PR #9 were closed as superseded. Their useful research and signal code was selectively recovered on `feature/research-foundation-recovery`. The five stale branch refs were force-reset to secure `main`, so their branch trees no longer expose the unsafe loader. Their names have not been deleted; the connector currently provides no branch-delete operation. Their historical trees include the removed `backend/app/utils/session.py`; do not merge either branch wholesale.
 - Branch protection/rulesets are not configured.
-- Historical execution and credential exposure review remains outstanding. A passing CI run does not prove that historical code was never executed.
+- The Git ancestry still contains the original unsafe loader code in commit `8a2e...`. This commit is distinct from PR #7's recorded clean head and merge commit. The inspected CI runs did not reach backend tests; frontend builds failed at `atob()` before the remote fetch/eval path. Remote payload execution is not established. Local/deployment execution and historical secret exposure remain unknown. Full history rewriting, all-object secret scanning, and credential review remain outstanding.
 
 ## 2026-12-17 — Project restart and governance
 
