@@ -32,7 +32,11 @@ class ResearchRequest(BaseModel):
             for label in candidate.split(".")
         ):
             raise ValueError("Enter a valid company domain.")
-        if any(not all(ch.isalnum() or ch == "-" for ch in label) for label in candidate.split(".")):
+        invalid_label = any(
+            not all(ch.isalnum() or ch == "-" for ch in label)
+            for label in candidate.split(".")
+        )
+        if invalid_label:
             raise ValueError("Enter a valid company domain.")
         return candidate
 
