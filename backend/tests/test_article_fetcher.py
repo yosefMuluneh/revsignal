@@ -25,9 +25,7 @@ def test_article_fetcher_rejects_hosts_resolving_to_private_addresses(
     monkeypatch.setattr(
         socket,
         "getaddrinfo",
-        lambda *args, **kwargs: [
-            (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("10.0.0.8", 443))
-        ],
+        lambda *args, **kwargs: [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("10.0.0.8", 443))],
     )
     with pytest.raises(ValueError, match="non_public_host"):
         _validate_public_http_url("https://internal.example/article")
@@ -38,9 +36,7 @@ def test_article_fetcher_reports_http_status_code(monkeypatch: pytest.MonkeyPatc
 
     def client_factory(**kwargs):
         return real_client(
-            transport=httpx.MockTransport(
-                lambda request: httpx.Response(403, request=request)
-            ),
+            transport=httpx.MockTransport(lambda request: httpx.Response(403, request=request)),
             **kwargs,
         )
 
@@ -68,6 +64,7 @@ def test_article_fetcher_reports_timeout(monkeypatch: pytest.MonkeyPatch) -> Non
     assert result.status == "failed"
     assert result.error_code == "timeout"
 
+
 def test_article_fetcher_revalidates_redirect_destination(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -91,6 +88,7 @@ def test_article_fetcher_revalidates_redirect_destination(
 
     assert result.status == "blocked"
     assert result.error_code == "non_public_host"
+
 
 def test_article_fetcher_enforces_response_size_limit(
     monkeypatch: pytest.MonkeyPatch,
@@ -116,6 +114,7 @@ def test_article_fetcher_enforces_response_size_limit(
 
     assert result.status == "too_large"
     assert result.error_code == "response_too_large"
+
 
 def test_article_fetcher_rejects_scheme_mismatched_ports() -> None:
     with pytest.raises(ValueError, match="unsupported_port"):
