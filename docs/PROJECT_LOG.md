@@ -16,7 +16,7 @@
 
 **Verification evidence:** A previous CI revision passed Ruff, PostgreSQL migrations, and 81 tests. The latest commits add the PostgreSQL persistence integration test, dependency auditing, and history-script syntax check; latest CI is being re-run.
 
-**Security note:** PR #7 CI invoked the old backend loader's import-time bootstrap. The remote JavaScript payload execution outcome is unknown due swallowed exceptions. Current tree/branch refs no longer expose the loader, but history rewriting, GitHub pull-ref cleanup, and credential rotation review remain necessary.
+**Security note:** The unsafe loader exists in commit `8a2e...` in main ancestry, but it is distinct from PR #7's recorded head/merge commit. The inspected main/PR8/PR9 CI runs failed backend lint before tests; their frontend builds failed at `atob()` before remote fetch/eval. No inspected CI run proves the remote payload executed. Local/deployment execution remains unknown. History rewriting, GitHub pull-ref cleanup, and historical secret review remain necessary.
 
 **Decision:** Accepted as the M1 recovery slice, pending final CI and local verification.
 
@@ -45,7 +45,7 @@ This is the durable record of project decisions and plan adjustments. Add newest
 - Current `.gitignore` ignores `.env` and `.env.*`, with `.env.example` explicitly allowed.
 - PR #8 and PR #9 were closed as superseded. Their useful research and signal code was selectively recovered on `feature/research-foundation-recovery`. The five stale branch refs were force-reset to secure `main`, so their branch trees no longer expose the unsafe loader. Their names have not been deleted; the connector currently provides no branch-delete operation. Their historical trees include the removed `backend/app/utils/session.py`; do not merge either branch wholesale.
 - Branch protection/rulesets are not configured.
-- The Git ancestry still contains the original unsafe loader code. PR #7's successful CI run executed pytest, whose health test imported app.main; the old app imported the Ethereum loader, so its import-time bootstrap was invoked in the runner. The loader's swallowed exceptions prevent confirmation that its remote JavaScript payload actually ran. The frontend build also loaded the old Vite configuration; its workflow did not explicitly inject AUTH_API_KEY. Treat the runner and any affected local environment as potentially exposed. Full history rewriting, all-object secret scanning, and credential rotation review remain outstanding.
+- The Git ancestry still contains the original unsafe loader code in commit `8a2e...`. This commit is distinct from PR #7's recorded clean head and merge commit. The inspected CI runs did not reach backend tests; frontend builds failed at `atob()` before the remote fetch/eval path. Remote payload execution is not established. Local/deployment execution and historical secret exposure remain unknown. Full history rewriting, all-object secret scanning, and credential review remain outstanding.
 
 ## 2026-12-17 — Project restart and governance
 
