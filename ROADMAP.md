@@ -3,7 +3,7 @@
 > **Product:** Autonomous Market & Revenue Intelligence Platform  
 > **Positioning:** Hybrid market intelligence + revenue intelligence  
 > **Ambition:** Flagship, production-minded AI/agent engineering project  
-> **Current milestone:** M0 complete; M1 is next  
+> **Current milestone:** M0 security remediation merged; M1 research/signal recovery in progress  
 > **Canonical design:** [Product Vision](docs/PRODUCT_VISION.md) · [Architecture](docs/ARCHITECTURE.md)
 
 ## Product objective
@@ -42,7 +42,9 @@ The product is not a generic chatbot. **Research first, verify evidence, reason 
 
 **Exit status:** the security cleanup is merged and current `main` is the safe starting baseline for new work. This is not a claim that every historical commit or old feature branch is safe.
 
-### M1 — Research and signal foundation (next)
+### M1 — Research and signal foundation
+
+**Status: In progress.** Recovery PR #12 contains the selective research-engine and signal-extraction port, six migrations, PostgreSQL integration coverage, and dependency-audit CI. Domain/ownership hardening and final local verification remain.
 
 Recover the useful research and deterministic signal work from PRs #8 and #9, but reconstruct it on a fresh branch from secure `main`. Do not merge either historical PR as-is.
 
@@ -166,8 +168,8 @@ Replace the current Vite placeholder with a Next.js App Router application.
 
 | Milestone | Status |
 |---|---|
-| M0 — Security recovery | Complete; follow-up audit remains |
-| M1 — Research and signal foundation | Next |
+| M0 — Security recovery | Current tree clean; historical CI execution risk confirmed; history purge and credential review remain |
+| M1 — Research and signal foundation | In progress — PR #12 (research + signal recovery) |
 | M2 — Durable agent execution | Planned |
 | M3 — Intelligence and opportunities | Planned |
 | M4 — Next.js product application | Planned |
