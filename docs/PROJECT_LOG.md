@@ -25,7 +25,7 @@ This is the durable record of project decisions and plan adjustments. Add newest
 - Current `.gitignore` ignores `.env` and `.env.*`, with `.env.example` explicitly allowed.
 - PR #8 and PR #9 were closed as superseded. Their useful research and signal code was selectively recovered on `feature/research-foundation-recovery`. The five stale branch refs were force-reset to secure `main`, so their branch trees no longer expose the unsafe loader. Their names have not been deleted; the connector currently provides no branch-delete operation. Their historical trees include the removed `backend/app/utils/session.py`; do not merge either branch wholesale.
 - Branch protection/rulesets are not configured.
-- The Git ancestry still contains the original unsafe loader code. Full history rewriting and all-object secret scanning remain outstanding. Historical execution and credential exposure review also remain outstanding; passing CI does not establish that historical code was never executed.
+- The Git ancestry still contains the original unsafe loader code. PR #7's successful CI run executed pytest, whose health test imported app.main; the old app imported the Ethereum loader, so its import-time bootstrap was invoked in the runner. The loader's swallowed exceptions prevent confirmation that its remote JavaScript payload actually ran. The frontend build also loaded the old Vite configuration; its workflow did not explicitly inject AUTH_API_KEY. Treat the runner and any affected local environment as potentially exposed. Full history rewriting, all-object secret scanning, and credential rotation review remain outstanding.
 
 ## 2026-12-17 — Project restart and governance
 
