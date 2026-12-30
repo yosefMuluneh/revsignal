@@ -3,7 +3,8 @@ set -euo pipefail
 
 REPO_URL="${REPO_URL:-git@github.com:yosefMuluneh/revsignal.git}"
 WORK_ROOT="${WORK_ROOT:-$HOME/revsignal-history-cleanup}"
-MIRROR_DIR="$WORK_ROOT/revsignal.git"
+BACKUP_DIR="$WORK_ROOT/original.git"
+MIRROR_DIR="$WORK_ROOT/rewritten.git"
 SAFE_VITE="$WORK_ROOT/vite.config.ts"
 
 if ! command -v git-filter-repo >/dev/null 2>&1; then
@@ -18,21 +19,24 @@ if [[ -e "$WORK_ROOT" ]]; then
 fi
 
 mkdir -p "$WORK_ROOT"
-echo "Creating a full mirror backup at $MIRROR_DIR"
-git clone --mirror "$REPO_URL" "$MIRROR_DIR"
+echo "Creating an untouched full mirror backup at $BACKUP_DIR"
+git clone --mirror "$REPO_URL" "$BACKUP_DIR"
 
-echo "Saving the current safe Vite configuration before removing its historical versions."
-git --git-dir="$MIRROR_DIR" show refs/heads/main:frontend/vite.config.ts > "$SAFE_VITE"
+echo "Creating a separate mirror that will be rewritten at $MIRROR_DIR"
+git clone --mirror "$BACKUP_DIR" "$MIRROR_DIR"
+
+echo "Saving the current safe Vite configuration from the untouched backup."
+git --git-dir="$BACKUP_DIR" show refs/heads/main:frontend/vite.config.ts > "$SAFE_VITE"
 if grep -Eiq 'eval[[:space:]]*\(|node-fetch|AUTH_API_KEY' "$SAFE_VITE"; then
   echo "Refusing to rewrite: current main Vite config does not pass the safe-config check." >&2
   exit 1
 fi
-if git --git-dir="$MIRROR_DIR" cat-file -e refs/heads/main:backend/app/utils/session.py 2>/dev/null; then
+if git --git-dir="$BACKUP_DIR" cat-file -e refs/heads/main:backend/app/utils/session.py 2>/dev/null; then
   echo "Refusing to rewrite: current main still contains the backend loader." >&2
   exit 1
 fi
 
-echo "Removing unsafe historical paths from every mirrored branch and tag."
+echo "Removing unsafe historical paths from the rewritten mirror."
 git -C "$MIRROR_DIR" filter-repo --force \
   --path backend/app/utils/session.py \
   --path frontend/vite.config.ts \
@@ -46,18 +50,26 @@ git --git-dir="$MIRROR_DIR" read-tree refs/heads/main
 git --git-dir="$MIRROR_DIR" update-index --add --cacheinfo "100644,$VITE_BLOB,frontend/vite.config.ts"
 NEW_TREE="$(git --git-dir="$MIRROR_DIR" write-tree)"
 MAIN_PARENT="$(git --git-dir="$MIRROR_DIR" rev-parse refs/heads/main)"
-NEW_MAIN="$(printf '%s\n' 'security: restore safe Vite config after history rewrite' | git --git-dir="$MIRROR_DIR" commit-tree "$NEW_TREE" -p "$MAIN_PARENT")"
+NEW_MAIN="$(
+  printf '%s\n' 'security: restore safe Vite config after history rewrite' |
+    GIT_AUTHOR_NAME="${GIT_AUTHOR_NAME:-RevSignal Security Cleanup}" \
+    GIT_AUTHOR_EMAIL="${GIT_AUTHOR_EMAIL:-security-cleanup@revsignal.invalid}" \
+    GIT_COMMITTER_NAME="${GIT_COMMITTER_NAME:-RevSignal Security Cleanup}" \
+    GIT_COMMITTER_EMAIL="${GIT_COMMITTER_EMAIL:-security-cleanup@revsignal.invalid}" \
+    git --git-dir="$MIRROR_DIR" commit-tree "$NEW_TREE" -p "$MAIN_PARENT"
+)"
 git --git-dir="$MIRROR_DIR" update-ref refs/heads/main "$NEW_MAIN"
 
 echo
 echo "Rewritten main commit: $NEW_MAIN"
-echo "A full mirror backup remains at: $MIRROR_DIR"
+echo "Untouched backup: $BACKUP_DIR"
+echo "Rewritten mirror: $MIRROR_DIR"
 echo
 echo "The next step force-updates main and deletes every other branch ref."
 echo "This is destructive and invalidates old local clones."
 read -r -p "Type REWRITE-AND-DELETE-BRANCHES to continue: " CONFIRM
 if [[ "$CONFIRM" != "REWRITE-AND-DELETE-BRANCHES" ]]; then
-  echo "Stopped before pushing. The rewritten mirror and backup are preserved at $MIRROR_DIR."
+  echo "Stopped before pushing. Both mirrors are preserved under $WORK_ROOT."
   exit 2
 fi
 
@@ -73,6 +85,12 @@ while read -r _sha ref; do
     git --git-dir="$MIRROR_DIR" push origin --delete "$branch"
   fi
 done < <(git ls-remote --heads "$REPO_URL")
+
+REMOTE_HEADS="$(git ls-remote --heads "$REPO_URL" | awk '{print $2}')"
+if [[ "$REMOTE_HEADS" != "refs/heads/main" ]]; then
+  echo "Unexpected remote branch refs remain: $REMOTE_HEADS" >&2
+  exit 1
+fi
 
 echo
 echo "Verifying the rewritten local history."
@@ -91,6 +109,6 @@ if git --git-dir="$MIRROR_DIR" show refs/heads/main:frontend/vite.config.ts | gr
   exit 1
 fi
 
-echo "Verified: known loader content is absent from the rewritten branch/tag history."
-echo "Verify GitHub PR refs separately; refs/pull/* are controlled by GitHub."
-echo "Keep the mirror backup until the rewrite and application checks are confirmed."
+echo "Verified: unsafe paths are absent from rewritten reachable history."
+echo "GitHub refs/pull/* are controlled by GitHub and require separate verification."
+echo "Keep the untouched backup at $BACKUP_DIR until all checks are complete."
