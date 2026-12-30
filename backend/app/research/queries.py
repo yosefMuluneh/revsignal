@@ -4,7 +4,12 @@ from datetime import UTC, date, datetime, timedelta
 def requests_recent_information(objective: str) -> bool:
     normalized = " ".join(objective.lower().split())
     recency_phrases = (
-        "recent", "latest", "current", "last year", "last 12 months", "this year",
+        "recent",
+        "latest",
+        "current",
+        "last year",
+        "last 12 months",
+        "this year",
     )
     return any(phrase in normalized for phrase in recency_phrases)
 
@@ -26,8 +31,8 @@ def build_research_queries(
     objective_terms = objective.strip()
     queries = [
         f'{company} ("launches" OR "announces" OR "available") {objective_terms}{recency}',
-        f'{company} (investment OR expansion OR capacity OR datacenter) {objective_terms}{recency}',
-        f'{company} (partnership OR customer OR contract OR deployment) {objective_terms}{recency}',
+        f"{company} (investment OR expansion OR capacity OR datacenter) {objective_terms}{recency}",
+        f"{company} (partnership OR customer OR contract OR deployment) {objective_terms}{recency}",
     ]
     if domain:
         queries.insert(
