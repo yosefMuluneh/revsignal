@@ -23,7 +23,7 @@ This is the durable record of project decisions and plan adjustments. Add newest
 - PR #10 merged as commit `d6648756de71b4dee57174923e0b9a15637b09e8`.
 - Main tree does not contain root `.env`, `frontend/init`, or `backend/app/utils/session.py`.
 - Current `.gitignore` ignores `.env` and `.env.*`, with `.env.example` explicitly allowed.
-- PR #8 and PR #9 remain open, unmerged, and based on pre-cleanup history. Their historical trees include the removed `backend/app/utils/session.py`; do not merge either branch wholesale.
+- PR #8 and PR #9 were closed as superseded; their branches are retained as historical references and remain based on pre-cleanup history. Their historical trees include the removed `backend/app/utils/session.py`; do not merge either branch wholesale.
 - Branch protection/rulesets are not configured.
 - Historical execution and credential exposure review remains outstanding. A passing CI run does not prove that historical code was never executed.
 
