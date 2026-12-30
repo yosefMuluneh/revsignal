@@ -149,7 +149,7 @@ Replace the current Vite placeholder with a Next.js App Router application.
 
 - `main` currently contains the secure Stage 1 foundation, not the research engine or signal extraction.
 - PR #10 is merged.
-- PR #8 (`feature/research-engine`) and PR #9 (`feature/signal-extraction`) have been closed as superseded. Their branches, along with `feature/project-foundation`, still contain the removed loader and are quarantined as historical references. Do not check them out or run them.
+- PR #8 (`feature/research-engine`) and PR #9 (`feature/signal-extraction`) have been closed as superseded. All six non-main branch refs have since been force-reset to the current secure main commit; their tips no longer contain the loader. The unsafe commits remain in main ancestry and must be removed by the history rewrite.
 - Their useful research/signal work must be ported selectively to a new branch from current `main`. After recovery, delete the unsafe legacy branch refs.
 - The current frontend is Vite + React. The target frontend is Next.js; migration is scheduled in M4, not silently assumed to exist now.
 
