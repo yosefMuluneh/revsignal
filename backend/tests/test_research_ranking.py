@@ -109,7 +109,6 @@ def test_unknown_publication_date_is_retained_with_lower_confidence() -> None:
     assert dated_score > undated_score
 
 
-
 def test_social_media_results_are_excluded_even_when_they_mention_a_launch() -> None:
     social = make_result(
         "https://www.linkedin.com/posts/example_microsoft-launch",
@@ -118,10 +117,7 @@ def test_social_media_results_are_excluded_even_when_they_mention_a_launch() -> 
     )
     assert (
         score_search_result(
-            social,
-            "Microsoft",
-            "recent product launches",
-            date(2026, 12, 17),
+            social, "Microsoft", "recent product launches", date(2026, 12, 17),
             company_domain="microsoft.com",
         )
         is None
@@ -140,17 +136,11 @@ def test_official_company_sources_receive_authority_bonus() -> None:
         "Microsoft will expand Azure infrastructure with new capacity.",
     )
     official_score = score_search_result(
-        official,
-        "Microsoft",
-        "recent expansion",
-        date(2026, 12, 17),
+        official, "Microsoft", "recent expansion", date(2026, 12, 17),
         company_domain="microsoft.com",
     )
     external_score = score_search_result(
-        external,
-        "Microsoft",
-        "recent expansion",
-        date(2026, 12, 17),
+        external, "Microsoft", "recent expansion", date(2026, 12, 17),
         company_domain="microsoft.com",
     )
     assert official_score is not None
@@ -166,10 +156,7 @@ def test_external_customer_partnership_announcement_remains_eligible() -> None:
     )
     assert (
         score_search_result(
-            customer,
-            "Microsoft",
-            "recent partnerships",
-            date(2026, 12, 17),
+            customer, "Microsoft", "recent partnerships", date(2026, 12, 17),
             company_domain="microsoft.com",
         )
         is not None
@@ -220,19 +207,15 @@ def test_event_recap_is_penalized_and_snippet_is_required() -> None:
         "",
     )
     recap_score = score_search_result(
-        recap,
-        "Microsoft",
-        "recent product launches",
-        date(2026, 12, 17),
+        recap, "Microsoft", "recent product launches", date(2026, 12, 17),
         company_domain="microsoft.com",
     )
     assert recap_score is None
     assert (
-        score_search_result(
-            no_snippet, "Microsoft", "recent product launches", date(2026, 12, 17)
-        )
+        score_search_result(no_snippet, "Microsoft", "recent product launches", date(2026, 12, 17))
         is None
     )
+
 
 def test_external_results_must_explicitly_mention_target_company() -> None:
     unrelated = make_result(
@@ -263,7 +246,6 @@ def test_live_event_coverage_is_excluded_as_a_roundup() -> None:
         )
         is None
     )
-
 
 
 def test_generic_partner_benefits_pages_are_rejected() -> None:
