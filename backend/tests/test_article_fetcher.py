@@ -92,7 +92,6 @@ def test_article_fetcher_revalidates_redirect_destination(
     assert result.status == "blocked"
     assert result.error_code == "non_public_host"
 
-
 def test_article_fetcher_enforces_response_size_limit(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
