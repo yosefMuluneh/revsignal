@@ -24,7 +24,9 @@ The product is not a generic chatbot. **Research first, verify evidence, reason 
 
 ## Milestones
 
-### M0 — Repository security recovery <badge>complete</badge>
+### M0 — Repository security recovery
+
+**Status: Complete (follow-up audit remains).**
 
 - [x] Remove obfuscated frontend initialization.
 - [x] Remove remote JavaScript download + `eval` from Vite config.
