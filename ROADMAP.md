@@ -44,7 +44,7 @@ The product is not a generic chatbot. **Research first, verify evidence, reason 
 
 ### M1 — Research and signal foundation
 
-**Status: In progress.** Recovery PR #12 contains the selective research-engine and signal-extraction port, six migrations, PostgreSQL integration coverage, and dependency-audit CI. Domain/ownership hardening and final local verification remain.
+**Status: In progress.** [PR #12](https://github.com/yosefMuluneh/revsignal/pull/12) is merged. It recovered the research engine and deterministic signal extraction, added six migrations, PostgreSQL integration coverage, and dependency-audit CI. Domain/ownership hardening and local verification remain.
 
 Recover the useful research and deterministic signal work from PRs #8 and #9, but reconstruct it on a fresh branch from secure `main`. Do not merge either historical PR as-is.
 
@@ -169,7 +169,7 @@ Replace the current Vite placeholder with a Next.js App Router application.
 | Milestone | Status |
 |---|---|
 | M0 — Security recovery | Current tree clean; historical loader remains in ancestry; no inspected CI run proves payload execution; history purge and exposure review remain |
-| M1 — Research and signal foundation | In progress — PR #12 (research + signal recovery) |
+| M1 — Research and signal foundation | In progress — PR #12 merged; domain/API hardening and docs verification remain |
 | M2 — Durable agent execution | Planned |
 | M3 — Intelligence and opportunities | Planned |
 | M4 — Next.js product application | Planned |
