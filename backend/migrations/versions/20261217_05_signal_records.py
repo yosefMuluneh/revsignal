@@ -34,7 +34,12 @@ def upgrade() -> None:
         ),
         sa.ForeignKeyConstraint(["run_id"], ["research_runs.id"], ondelete="CASCADE"),
         sa.ForeignKeyConstraint(["source_id"], ["sources.id"], ondelete="CASCADE"),
-        sa.ForeignKeyConstraint(["evidence_id"], ["evidence_records.id"], ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(
+            ["evidence_id", "run_id", "source_id"],
+            ["evidence_records.id", "evidence_records.run_id", "evidence_records.source_id"],
+            ondelete="CASCADE",
+            name="fk_signal_evidence_same_run_source",
+        ),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint(
             "run_id", "source_id", "dedupe_key", name="uq_signal_run_source_dedupe"
