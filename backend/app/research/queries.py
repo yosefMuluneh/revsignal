@@ -37,7 +37,7 @@ def build_research_queries(
     if domain:
         queries.insert(
             0,
-            f'site:{domain} {company} (launch OR expansion OR investment OR partnership) '
-            f'{objective_terms}{recency}',
+            f"site:{domain} {company} (launch OR expansion OR investment OR partnership) "
+            f"{objective_terms}{recency}",
         )
     return list(dict.fromkeys(queries))[: max(1, min(limit, 4))]
