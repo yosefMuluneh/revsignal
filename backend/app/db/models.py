@@ -81,7 +81,6 @@ class Source(Base):
 class ResearchRunSource(Base):
     __tablename__ = "research_run_sources"
     __table_args__ = (
-        UniqueConstraint("run_id", "source_id", name="uq_run_source"),
         CheckConstraint("relevance_score >= 0", name="ck_run_source_relevance_nonnegative"),
     )
 
