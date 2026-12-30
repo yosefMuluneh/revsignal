@@ -6,6 +6,7 @@ from typing import Any
 
 from sqlalchemy import (
     JSON,
+    CheckConstraint,
     DateTime,
     Float,
     ForeignKey,
@@ -27,6 +28,12 @@ def _uuid() -> str:
 
 class ResearchRun(Base):
     __tablename__ = "research_runs"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('pending', 'running', 'completed', 'partial', 'no_results', 'failed')",
+            name="ck_research_runs_status",
+        ),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
     company_name: Mapped[str] = mapped_column(String(200), nullable=False)
@@ -73,7 +80,10 @@ class Source(Base):
 
 class ResearchRunSource(Base):
     __tablename__ = "research_run_sources"
-    __table_args__ = (UniqueConstraint("run_id", "source_id", name="uq_run_source"),)
+    __table_args__ = (
+        UniqueConstraint("run_id", "source_id", name="uq_run_source"),
+        CheckConstraint("relevance_score >= 0", name="ck_run_source_relevance_nonnegative"),
+    )
 
     run_id: Mapped[str] = mapped_column(
         ForeignKey("research_runs.id", ondelete="CASCADE"), primary_key=True
@@ -137,6 +147,27 @@ class SignalRecord(Base):
     __table_args__ = (
         UniqueConstraint(
             "run_id", "source_id", "dedupe_key", name="uq_signal_run_source_dedupe"
+        ),
+        CheckConstraint(
+            "category IN ('financial_performance', 'partnership', 'customer_win', "
+            "'capacity', 'investment', 'expansion', 'product_launch')",
+            name="ck_signal_records_category",
+        ),
+        CheckConstraint(
+            "polarity IN ('positive', 'negative', 'neutral')",
+            name="ck_signal_records_polarity",
+        ),
+        CheckConstraint(
+            "source_authority IN ('first_party', 'third_party', 'unknown')",
+            name="ck_signal_records_source_authority",
+        ),
+        CheckConstraint(
+            "confidence >= 0 AND confidence <= 1",
+            name="ck_signal_records_confidence",
+        ),
+        CheckConstraint(
+            "evidence_start >= 0 AND evidence_end > evidence_start",
+            name="ck_signal_records_evidence_offsets",
         ),
         Index("ix_signal_records_run_id", "run_id"),
         Index("ix_signal_records_source_id", "source_id"),
