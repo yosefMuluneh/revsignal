@@ -99,9 +99,7 @@ def test_recovers_complete_customer_adoption_claim_before_snippet_truncation() -
     assert len(signals) == 1
     assert signals[0].category == "expansion"
     assert signals[0].claim_text.endswith("AI, data, and cloud technologies")
-    assert text[signals[0].evidence_start : signals[0].evidence_end] == (
-        signals[0].evidence_quote
-    )
+    assert text[signals[0].evidence_start : signals[0].evidence_end] == (signals[0].evidence_quote)
 
 
 def test_recovers_manulife_quantified_copilot_deployment_from_snippet() -> None:
@@ -145,9 +143,7 @@ def test_separates_search_result_headline_from_preview_fragment() -> None:
         "accelerate AI-powered innovation"
     )
     assert signals[0].evidence_quote == signals[0].claim_text
-    assert text[signals[0].evidence_start : signals[0].evidence_end] == (
-        signals[0].evidence_quote
-    )
+    assert text[signals[0].evidence_start : signals[0].evidence_end] == (signals[0].evidence_quote)
 
 
 def test_classifies_customer_adoption_expansion_over_partnership_context() -> None:
@@ -289,9 +285,7 @@ def test_extracts_complete_advisor_assistant_launch_before_truncated_preview() -
     assert len(signals) == 1
     assert signals[0].category == "product_launch"
     assert signals[0].claim_text == "Manulife launches new Advisor AI Assistant"
-    assert text[signals[0].evidence_start : signals[0].evidence_end] == (
-        signals[0].evidence_quote
-    )
+    assert text[signals[0].evidence_start : signals[0].evidence_end] == (signals[0].evidence_quote)
 
 
 def test_recognizes_partnership_extending_company_strategy_as_partnership_signal() -> None:
@@ -334,9 +328,7 @@ def test_drops_truncated_duplicate_launch_sentence_from_snippet() -> None:
     assert signals[0].claim_text == (
         "Microsoft Advertising Launches AI Content Transparency Controls."
     )
-    assert text[signals[0].evidence_start : signals[0].evidence_end] == (
-        signals[0].evidence_quote
-    )
+    assert text[signals[0].evidence_start : signals[0].evidence_end] == (signals[0].evidence_quote)
 
 
 def test_ignores_copilot_release_note_navigation_expansion() -> None:
@@ -423,9 +415,7 @@ def test_recovers_mistral_partnership_claim_before_truncated_preview() -> None:
     assert signals[0].category == "partnership"
     assert "security, compliance" in signals[0].claim_text
     assert "cloud-to-edge" not in signals[0].claim_text
-    assert text[signals[0].evidence_start : signals[0].evidence_end] == (
-        signals[0].evidence_quote
-    )
+    assert text[signals[0].evidence_start : signals[0].evidence_end] == (signals[0].evidence_quote)
 
 
 def test_splits_semicolon_separated_search_preview_fragments() -> None:
@@ -469,6 +459,4 @@ def test_classifies_datacenter_land_purchase_as_investment() -> None:
 
     assert len(signals) == 1
     assert signals[0].category == "investment"
-    assert text[signals[0].evidence_start : signals[0].evidence_end] == (
-        signals[0].evidence_quote
-    )
+    assert text[signals[0].evidence_start : signals[0].evidence_end] == (signals[0].evidence_quote)
