@@ -117,7 +117,10 @@ def test_social_media_results_are_excluded_even_when_they_mention_a_launch() -> 
     )
     assert (
         score_search_result(
-            social, "Microsoft", "recent product launches", date(2026, 12, 17),
+            social,
+            "Microsoft",
+            "recent product launches",
+            date(2026, 12, 17),
             company_domain="microsoft.com",
         )
         is None
@@ -136,11 +139,17 @@ def test_official_company_sources_receive_authority_bonus() -> None:
         "Microsoft will expand Azure infrastructure with new capacity.",
     )
     official_score = score_search_result(
-        official, "Microsoft", "recent expansion", date(2026, 12, 17),
+        official,
+        "Microsoft",
+        "recent expansion",
+        date(2026, 12, 17),
         company_domain="microsoft.com",
     )
     external_score = score_search_result(
-        external, "Microsoft", "recent expansion", date(2026, 12, 17),
+        external,
+        "Microsoft",
+        "recent expansion",
+        date(2026, 12, 17),
         company_domain="microsoft.com",
     )
     assert official_score is not None
@@ -156,7 +165,10 @@ def test_external_customer_partnership_announcement_remains_eligible() -> None:
     )
     assert (
         score_search_result(
-            customer, "Microsoft", "recent partnerships", date(2026, 12, 17),
+            customer,
+            "Microsoft",
+            "recent partnerships",
+            date(2026, 12, 17),
             company_domain="microsoft.com",
         )
         is not None
@@ -172,8 +184,11 @@ def test_monthly_partner_announcement_indexes_are_rejected() -> None:
     )
     assert (
         score_search_result(
-            monthly_index, "Microsoft", "recent product launches and expansion signals",
-            date(2026, 12, 17), company_domain="microsoft.com",
+            monthly_index,
+            "Microsoft",
+            "recent product launches and expansion signals",
+            date(2026, 12, 17),
+            company_domain="microsoft.com",
         )
         is None
     )
@@ -188,8 +203,11 @@ def test_event_roundups_and_partner_benefit_pages_are_rejected() -> None:
     )
     assert (
         score_search_result(
-            ignite_roundup, "Microsoft", "recent product launches and expansion signals",
-            date(2026, 12, 17), company_domain="microsoft.com",
+            ignite_roundup,
+            "Microsoft",
+            "recent product launches and expansion signals",
+            date(2026, 12, 17),
+            company_domain="microsoft.com",
         )
         is None
     )
@@ -207,7 +225,10 @@ def test_event_recap_is_penalized_and_snippet_is_required() -> None:
         "",
     )
     recap_score = score_search_result(
-        recap, "Microsoft", "recent product launches", date(2026, 12, 17),
+        recap,
+        "Microsoft",
+        "recent product launches",
+        date(2026, 12, 17),
         company_domain="microsoft.com",
     )
     assert recap_score is None
@@ -226,8 +247,11 @@ def test_external_results_must_explicitly_mention_target_company() -> None:
     )
     assert (
         score_search_result(
-            unrelated, "Microsoft", "recent product launches and expansion signals",
-            date(2026, 12, 17), company_domain="microsoft.com",
+            unrelated,
+            "Microsoft",
+            "recent product launches and expansion signals",
+            date(2026, 12, 17),
+            company_domain="microsoft.com",
         )
         is None
     )
@@ -241,8 +265,11 @@ def test_live_event_coverage_is_excluded_as_a_roundup() -> None:
     )
     assert (
         score_search_result(
-            live_blog, "Microsoft", "recent product launches and expansion signals",
-            date(2026, 12, 17), company_domain="microsoft.com",
+            live_blog,
+            "Microsoft",
+            "recent product launches and expansion signals",
+            date(2026, 12, 17),
+            company_domain="microsoft.com",
         )
         is None
     )
@@ -258,8 +285,11 @@ def test_generic_partner_benefits_pages_are_rejected() -> None:
     )
     assert (
         score_search_result(
-            benefits, "Microsoft", "recent product launches and expansion signals",
-            date(2026, 12, 17), company_domain="microsoft.com",
+            benefits,
+            "Microsoft",
+            "recent product launches and expansion signals",
+            date(2026, 12, 17),
+            company_domain="microsoft.com",
         )
         is None
     )
@@ -275,8 +305,11 @@ def test_external_strategy_commentary_without_a_concrete_event_is_rejected() -> 
     )
     assert (
         score_search_result(
-            commentary, "Microsoft", "recent product launches and expansion signals",
-            date(2026, 12, 17), company_domain="microsoft.com",
+            commentary,
+            "Microsoft",
+            "recent product launches and expansion signals",
+            date(2026, 12, 17),
+            company_domain="microsoft.com",
         )
         is None
     )
@@ -291,8 +324,11 @@ def test_company_blog_homepage_is_not_accepted_as_an_article_source() -> None:
     )
     assert (
         score_search_result(
-            homepage, "Microsoft", "recent product launches and expansion signals",
-            date(2026, 12, 17), company_domain="microsoft.com",
+            homepage,
+            "Microsoft",
+            "recent product launches and expansion signals",
+            date(2026, 12, 17),
+            company_domain="microsoft.com",
         )
         is None
     )
@@ -308,8 +344,11 @@ def test_external_product_availability_signal_remains_eligible() -> None:
     )
     assert (
         score_search_result(
-            availability, "Microsoft", "recent product launches and expansion signals",
-            date(2026, 12, 17), company_domain="microsoft.com",
+            availability,
+            "Microsoft",
+            "recent product launches and expansion signals",
+            date(2026, 12, 17),
+            company_domain="microsoft.com",
         )
         is not None
     )
