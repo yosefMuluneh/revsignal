@@ -48,18 +48,10 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.drop_constraint(
-        "ck_signal_records_evidence_offsets", "signal_records", type_="check"
-    )
-    op.drop_constraint(
-        "ck_signal_records_confidence", "signal_records", type_="check"
-    )
-    op.drop_constraint(
-        "ck_signal_records_source_authority", "signal_records", type_="check"
-    )
+    op.drop_constraint("ck_signal_records_evidence_offsets", "signal_records", type_="check")
+    op.drop_constraint("ck_signal_records_confidence", "signal_records", type_="check")
+    op.drop_constraint("ck_signal_records_source_authority", "signal_records", type_="check")
     op.drop_constraint("ck_signal_records_polarity", "signal_records", type_="check")
     op.drop_constraint("ck_signal_records_category", "signal_records", type_="check")
-    op.drop_constraint(
-        "ck_run_source_relevance_nonnegative", "research_run_sources", type_="check"
-    )
+    op.drop_constraint("ck_run_source_relevance_nonnegative", "research_run_sources", type_="check")
     op.drop_constraint("ck_research_runs_status", "research_runs", type_="check")
