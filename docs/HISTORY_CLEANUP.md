@@ -1,6 +1,6 @@
 # Git History Cleanup Procedure
 
-> **Status:** Prepared and tested against an isolated Git fixture in CI, but not yet executed against the real repository. Do not claim the repository history is clean until the real rewrite has been run and verified.
+ > **Status:** PR #12 is merged and the script passed its isolated CI fixture. The real repository history rewrite has not yet been executed. Do not claim the repository history is clean until it has been run and verified.
 
 ## Why this is required
 
@@ -25,7 +25,7 @@ Therefore, remote payload execution is unproven, not confirmed. Local/deployment
 
 ## Preconditions
 
-1. Merge the recovered research foundation only after local verification and all current CI checks pass.
+1. PR #12 is merged after all CI checks passed. Review its implementation and run the post-rewrite local checks before production use.
 2. Ensure no other PR or developer is pushing to the repository.
 3. Rotate credentials that may have been accessible to affected local or CI environments.
 4. Install git-filter-repo on Ubuntu:
