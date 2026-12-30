@@ -33,13 +33,14 @@ The current main tree does not contain root `.env`, `frontend/init`, or `backend
 
 ## 3. Historical branches that must not be merged as-is
 
-PR [#8](https://github.com/yosefMuluneh/revsignal/pull/8) and PR [#9](https://github.com/yosefMuluneh/revsignal/pull/9) have been closed as superseded; their branches are retained as historical references. Both predate the security merge and are based on the old foundation history. Their branch content includes `backend/app/utils/session.py`, the removed Ethereum-based remote JavaScript loader. The historical research/signal work may be useful, but must be selectively ported to a fresh branch created from current secure `main`.
+PR [#8](https://github.com/yosefMuluneh/revsignal/pull/8) and PR [#9](https://github.com/yosefMuluneh/revsignal/pull/9) have been closed as superseded. Tree inspection also confirmed that `feature/project-foundation`, `feature/research-engine`, and `feature/signal-extraction` still contain `backend/app/utils/session.py` and the pre-cleanup Vite configuration. These branch refs are quarantined historical material; do not check them out or run them. The historical research/signal work may be useful, but must be selectively ported to a fresh branch created from current secure `main`.
 
-Do not run these old branches locally or merge them wholesale. Review every recovered file and ensure the security fix remains intact.
+Do not run these old branches locally or merge them wholesale. Recover only reviewed files on a fresh branch from secure `main`, then delete the unsafe legacy branch refs. The merged `security/remove-obfuscated-init` branch does not contain the backend loader.
 
 ## 4. Repository controls and gaps
 
 - No GitHub branch protection/rulesets were returned for this repository at review time.
+- The three legacy feature branch refs listed above still contain unsafe historical code even though current `main` does not.
 - Current CI is not a comprehensive security pipeline. It runs `npm install` rather than `npm ci`; Python dependencies are declared with version ranges and no Python lockfile is present on `main`; dependency vulnerability scanning is not part of the workflow.
 - GitHub Actions references use major-version tags (for example, `actions/checkout@v4`) rather than immutable commit SHAs. This is common but leaves a supply-chain hardening opportunity.
 - The local Docker Compose database uses a development fallback password (`change-me-local-only`). This must never be reused in a deployed environment; production credentials must come from a managed secret store.
