@@ -6,7 +6,7 @@
 
 ## 1. Confirmed remediation
 
-PR [#10](https://github.com/yosefMuluneh/revsignal/pull/10) was merged on 2026-12-30 as commit `d6648756de71b4dee57174923e0b9a15637b09e8`, which is the current `main` head at the time of review.
+PR [#10](https://github.com/yosefMuluneh/revsignal/pull/10) was merged on 2026-12-30 as commit `d6648756de71b4dee57174923e0b9a15637b09e8`, which remains an ancestor of the current `main` head.
 
 The PR removed:
 - Obfuscated `frontend/init` and its `node init` pre-command.
@@ -29,7 +29,7 @@ The current main tree does not contain root `.env`, `frontend/init`, or `backend
 - PR #10's two reported CI workflow runs completed successfully.
 - The push workflow run for the merged `main` commit completed successfully.
 - The current combined commit status endpoint returned no individual status objects; the Actions run is the positive CI evidence.
-- CI currently runs backend Ruff/pytest and frontend install/build. It does not yet provide a full security/dependency audit.
+- PR #12 adds PostgreSQL migration testing, pytest, Ruff lint/format checks, npm ci/npm audit, pip-audit, and a local fixture test for the history-rewrite script. These checks are not on main until PR #12 is merged.
 
 ## 3. Historical branches that must not be merged as-is
 
@@ -60,9 +60,9 @@ Do not run historical PR commits or recover code wholesale. The old branch refs 
 - [ ] Rotate credentials that may have been present in local environments or deployment contexts that ran the affected code. The inspected CI workflows did not explicitly inject repository secrets, but local environment exposure remains unknown.
 - [ ] Rewrite Git history to remove the known unsafe loader paths and all other confirmed sensitive blobs; then force-update `main` and all branch refs. Coordinate closed-PR refs and cached views with GitHub Support if they remain reachable.
 - [ ] Run secret scanning across all historical Git objects and investigate any findings. Removing a file from the current tree does not erase it from history.
-- [ ] Review direct and transitive dependencies; add automated dependency alerts/scanning and lockfile policy.
+- [ ] Commit a Python dependency lockfile and enable dependency alerts; PR #12 adds CI vulnerability audits but does not yet pin the full Python dependency graph.
 - [ ] Add branch protection or rules requiring pull requests and passing CI on `main`.
-- [ ] Expand CI with dependency and static security checks appropriate to Python and Node.
+- [ ] Add static security analysis and historical secret scanning; dependency audits are included in the recovery PR but not yet merged.
 - [ ] During research-engine recovery, verify SSRF protections and add egress restrictions as defense in depth.
 - [ ] Before multi-user release, test authentication, authorization, and cross-tenant isolation.
 
