@@ -1,6 +1,7 @@
 from datetime import UTC, datetime
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.config import Settings
@@ -127,7 +128,7 @@ def execute_research(
             original_url = str(result.url)
             source = db.scalar(select(Source).where(Source.canonical_url == canonical_url))
             if source is None:
-                source = Source(
+                candidate_source = Source(
                     canonical_url=canonical_url,
                     url=original_url,
                     title=result.title,
@@ -135,10 +136,22 @@ def execute_research(
                     domain=extract_domain(original_url),
                     published_at=result.published_at,
                     provider=provider.name,
-                    provider_metadata={"first_seen_query": query},
+                    provider_metadata={},
                 )
-                db.add(source)
-                db.flush()
+                try:
+                    # Concurrent runs can discover the same canonical URL. Keep
+                    # the unique constraint as the arbiter and isolate the insert
+                    # in a savepoint so one collision cannot discard this run.
+                    with db.begin_nested():
+                        db.add(candidate_source)
+                        db.flush()
+                    source = candidate_source
+                except IntegrityError:
+                    source = db.scalar(
+                        select(Source).where(Source.canonical_url == canonical_url)
+                    )
+                    if source is None:
+                        raise
 
             link = ResearchRunSource(
                 run_id=run.id,
