@@ -1,0 +1,191 @@
+from datetime import UTC, datetime
+
+import pytest
+from sqlalchemy import create_engine, select
+from sqlalchemy.orm import Session
+from sqlalchemy.pool import StaticPool
+
+from app.core.config import Settings
+from app.db.base import Base
+from app.db.models import EvidenceRecord, ResearchRunSource, SignalRecord, Source
+from app.research.article_fetcher import ArticleFetchResult
+from app.research.providers import SearchProviderError
+from app.research.schemas import ResearchRequest, SourceResult
+from app.research.service import execute_research
+
+
+class FakeProvider:
+    name = "fake"
+
+    def __init__(self, results=None, fail_calls=()):
+        self.results = results
+        self.fail_calls = set(fail_calls)
+        self.calls = 0
+
+    def search(self, query: str, limit: int) -> list[SourceResult]:
+        self.calls += 1
+        if self.calls in self.fail_calls:
+            raise SearchProviderError("provider unavailable")
+        return list(self.results or [])[:limit]
+
+
+@pytest.fixture
+def db_session():
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    with Session(engine, expire_on_commit=False) as session:
+        yield session
+    engine.dispose()
+
+
+def request() -> ResearchRequest:
+    return ResearchRequest(
+        company_name="Example Inc",
+        domain="example.com",
+        objective="recent product launches and expansion signals",
+    )
+
+
+def settings(**overrides) -> Settings:
+    values = {
+        "serper_api_key": "test",
+        "research_max_queries": 4,
+        "research_article_fetch_enabled": False,
+    }
+    values.update(overrides)
+    return Settings(**values)
+
+
+def result(url="https://news.example.org/example-launch") -> SourceResult:
+    return SourceResult(
+        url=url,
+        title="Example Inc announces a new product launch",
+        snippet="Example Inc announced a new product launch for enterprise customers.",
+        published_at="Dec 10, 2026",
+    )
+
+
+def test_research_persists_deduplicated_sources_and_source_linked_evidence(
+    db_session: Session,
+) -> None:
+    provider = FakeProvider(
+        results=[
+            result(),
+            result("https://news.example.org/example-launch?utm_source=serper"),
+        ]
+    )
+
+    run = execute_research(db_session, request(), provider, settings())
+
+    assert run.status == "completed"
+    assert provider.calls == 4
+    assert len(db_session.scalars(select(Source)).all()) == 1
+    assert len(db_session.scalars(select(ResearchRunSource)).all()) == 1
+    evidence = db_session.scalars(select(EvidenceRecord)).all()
+    assert len(evidence) == 1
+    assert evidence[0].source_id == run.sources[0].source_id
+    assert evidence[0].evidence_text == run.sources[0].snippet
+
+
+def test_empty_successful_search_is_no_results(db_session: Session) -> None:
+    run = execute_research(db_session, request(), FakeProvider(), settings())
+
+    assert run.status == "no_results"
+    assert run.error_message is None
+    assert run.sources == []
+    assert run.evidence == []
+
+
+def test_partial_provider_failure_preserves_successful_results(db_session: Session) -> None:
+    provider = FakeProvider(results=[result()], fail_calls={2})
+
+    run = execute_research(db_session, request(), provider, settings())
+
+    assert run.status == "partial"
+    assert "1 of 4" in run.error_message
+    assert len(run.sources) == 1
+    assert len(run.evidence) == 1
+
+
+def test_all_provider_queries_failing_marks_run_failed(db_session: Session) -> None:
+    provider = FakeProvider(fail_calls={1, 2, 3, 4})
+
+    run = execute_research(db_session, request(), provider, settings())
+
+    assert run.status == "failed"
+    assert run.completed_at is not None
+    assert run.sources == []
+    assert run.evidence == []
+
+
+def test_article_fetch_failure_does_not_discard_snippet_evidence(
+    db_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.research import service
+
+    monkeypatch.setattr(
+        service,
+        "fetch_article",
+        lambda *args, **kwargs: ArticleFetchResult(
+            "failed", None, None, datetime.now(UTC), "http_status_403"
+        ),
+    )
+    run = execute_research(
+        db_session,
+        request(),
+        FakeProvider(results=[result()]),
+        settings(research_article_fetch_enabled=True),
+    )
+
+    assert run.status == "completed"
+    assert run.sources[0].extraction_status == "failed"
+    assert run.sources[0].extraction_error_code == "http_status_403"
+    assert len(run.evidence) == 1
+    assert run.evidence[0].evidence_type == "search_snippet"
+
+
+def test_extracted_article_generates_evidence_linked_signals(
+    db_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.research import service
+
+    article = (
+        "Example Inc announced a new product launch for enterprise customers. "
+        "The company will expand its footprint in the region. "
+        "It will add 500 megawatts of data center capacity."
+    )
+    monkeypatch.setattr(
+        service,
+        "fetch_article",
+        lambda *args, **kwargs: ArticleFetchResult(
+            "extracted", article, "trafilatura", datetime.now(UTC)
+        ),
+    )
+    run = execute_research(
+        db_session,
+        request(),
+        FakeProvider(results=[result()]),
+        settings(research_article_fetch_enabled=True),
+    )
+
+    assert run.status == "completed"
+    signals = db_session.scalars(
+        select(SignalRecord).where(SignalRecord.run_id == run.id)
+    ).all()
+    assert {signal.category for signal in signals} == {
+        "product_launch",
+        "expansion",
+        "capacity",
+    }
+    evidence_by_id = {item.id: item for item in run.evidence}
+    for signal in signals:
+        evidence = evidence_by_id[signal.evidence_id]
+        assert evidence.evidence_type == "article_text"
+        assert evidence.evidence_text[signal.evidence_start : signal.evidence_end] == (
+            signal.evidence_quote
+        )
+        assert signal.source_id == evidence.source_id
