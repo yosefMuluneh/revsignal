@@ -37,7 +37,7 @@ The product is not a generic chatbot. **Research first, verify evidence, reason 
 - [ ] Complete a full Git history rewrite and all-object secret scan; remove unsafe blobs from reachable history.
 - [ ] Delete stale branch refs after recovery (branch refs currently reset to secure `main`).
 - [ ] Complete local security checks and dependency review.
-- [ ] Review historical exposure: determine whether compromised code was ever executed and whether any credentials need rotation.
+- [ ] Review historical exposure: inspect local/deployment execution and rotate credentials that may have been present; inspected CI logs do not prove remote payload execution.
 - [ ] Add repository branch protection / required checks when available.
 
 **Exit status:** the security cleanup is merged and current `main` is the safe starting baseline for new work. This is not a claim that every historical commit or old feature branch is safe.
@@ -168,7 +168,7 @@ Replace the current Vite placeholder with a Next.js App Router application.
 
 | Milestone | Status |
 |---|---|
-| M0 — Security recovery | Current tree clean; historical CI execution risk confirmed; history purge and credential review remain |
+| M0 — Security recovery | Current tree clean; historical loader remains in ancestry; no inspected CI run proves payload execution; history purge and exposure review remain |
 | M1 — Research and signal foundation | In progress — PR #12 (research + signal recovery) |
 | M2 — Durable agent execution | Planned |
 | M3 — Intelligence and opportunities | Planned |
