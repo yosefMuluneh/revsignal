@@ -29,7 +29,8 @@ def _validate_public_http_url(url: str) -> None:
         raise ValueError("unsupported_scheme")
     if not parsed.hostname or parsed.username or parsed.password:
         raise ValueError("invalid_url")
-    if parsed.port not in {None, 80, 443}:
+    allowed_port = 80 if parsed.scheme == "http" else 443
+    if parsed.port not in {None, allowed_port}:
         raise ValueError("unsupported_port")
 
     host = parsed.hostname.rstrip(".")
