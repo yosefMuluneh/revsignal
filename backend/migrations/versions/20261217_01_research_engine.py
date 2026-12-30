@@ -54,7 +54,6 @@ def upgrade() -> None:
         ),
         sa.Column("query", sa.Text(), nullable=False),
         sa.Column("position", sa.Integer()),
-        sa.UniqueConstraint("run_id", "source_id", name="uq_run_source"),
     )
     op.create_table(
         "evidence_records",
