@@ -74,7 +74,15 @@ git log --all -- backend/app/utils/session.py
 git grep -n -E 'eval\(|new Function\(|eth_getTransactionByHash|AUTH_API_KEY' HEAD
 ```
 
-The first three history searches should return no matches. The git grep output should be manually reviewed; AUTH_API_KEY may appear in historical documentation or configuration references, but no credential value should be present.
+The first three history searches should return no matches. The git grep output should be manually reviewed; the history-rewrite script intentionally contains loader signatures as search strings. AUTH_API_KEY may appear in configuration references, but no credential value should be present.
+
+If Gitleaks is installed, scan the rewritten repository history:
+
+```bash
+gitleaks git --redact --verbose .
+```
+
+Investigate every finding. Do not add broad allowlist entries merely to silence the scanner.
 
 Then run the backend checks and fresh PostgreSQL migration test, plus the frontend clean install/build. Ensure only main remains on the remote unless a new, reviewed feature branch is intentionally created.
 
