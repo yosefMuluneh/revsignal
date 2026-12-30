@@ -23,9 +23,9 @@ This is the durable record of project decisions and plan adjustments. Add newest
 - PR #10 merged as commit `d6648756de71b4dee57174923e0b9a15637b09e8`.
 - Main tree does not contain root `.env`, `frontend/init`, or `backend/app/utils/session.py`.
 - Current `.gitignore` ignores `.env` and `.env.*`, with `.env.example` explicitly allowed.
-- PR #8 and PR #9 were closed as superseded. The `feature/project-foundation`, `feature/research-engine`, and `feature/signal-extraction` branch trees still contain the removed remote loader and are quarantined; do not check them out or run them. Delete these refs after safely recovering any needed source. Their historical trees include the removed `backend/app/utils/session.py`; do not merge either branch wholesale.
+- PR #8 and PR #9 were closed as superseded. Their useful research and signal code was selectively recovered on `feature/research-foundation-recovery`. The five stale branch refs were force-reset to secure `main`, so their branch trees no longer expose the unsafe loader. Their names have not been deleted; the connector currently provides no branch-delete operation. Their historical trees include the removed `backend/app/utils/session.py`; do not merge either branch wholesale.
 - Branch protection/rulesets are not configured.
-- Historical execution and credential exposure review remains outstanding. A passing CI run does not prove that historical code was never executed.
+- The Git ancestry still contains the original unsafe loader code. Full history rewriting and all-object secret scanning remain outstanding. Historical execution and credential exposure review also remain outstanding; passing CI does not establish that historical code was never executed.
 
 ## 2026-12-17 — Project restart and governance
 
