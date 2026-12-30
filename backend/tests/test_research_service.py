@@ -234,7 +234,7 @@ def test_signal_database_constraints_reject_invalid_confidence(db_session: Sessi
         claim_text="Example Inc announced a new product launch.",
         evidence_quote="Example Inc announced a new product launch.",
         evidence_start=0,
-        evidence_end=45,
+        evidence_end=43,
         confidence=1.2,
         source_authority="first_party",
         extraction_method="test",
