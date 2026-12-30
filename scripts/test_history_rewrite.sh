@@ -19,8 +19,8 @@ git -C "$SEED" config user.name "History Rewrite Test"
 git -C "$SEED" config user.email "history-rewrite-test@example.invalid"
 
 mkdir -p "$SEED/backend/app/utils" "$SEED/frontend"
-printf '%s\n' 'eth_getTransactionByHash' > "$SEED/backend/app/utils/session.py"
-printf '%s\n' 'eval(proxyInfo)' > "$SEED/frontend/vite.config.ts"
+printf '%s\n' 'BACKEND_LOADER_MARKER' > "$SEED/backend/app/utils/session.py"
+printf '%s\n' 'VITE_LOADER_MARKER' > "$SEED/frontend/vite.config.ts"
 printf '%s\n' 'obfuscated bootstrap fixture' > "$SEED/frontend/init"
 printf '%s\n' 'AUTH_API_KEY=placeholder' > "$SEED/.env"
 git -C "$SEED" add .
@@ -47,11 +47,11 @@ if [[ "$REMOTE_HEADS" != "refs/heads/main" ]]; then
 fi
 
 git clone "$REMOTE" "$VERIFY" >/dev/null
-if git -C "$VERIFY" log --all -S'eth_getTransactionByHash' --oneline | grep -q .; then
+if git -C "$VERIFY" log --all -S'BACKEND_LOADER_MARKER' --oneline | grep -q .; then
   echo "Unsafe backend loader content survived the rewrite." >&2
   exit 1
 fi
-if git -C "$VERIFY" log --all -S'eval(proxyInfo)' --oneline | grep -q .; then
+if git -C "$VERIFY" log --all -S'VITE_LOADER_MARKER' --oneline | grep -q .; then
   echo "Unsafe Vite loader content survived the rewrite." >&2
   exit 1
 fi
