@@ -40,7 +40,9 @@ Do not run these old branches locally or merge them wholesale. Review every reco
 ## 4. Repository controls and gaps
 
 - No GitHub branch protection/rulesets were returned for this repository at review time.
-- Current CI is not a comprehensive security pipeline.
+- Current CI is not a comprehensive security pipeline. It runs `npm install` rather than `npm ci`; Python dependencies are declared with version ranges and no Python lockfile is present on `main`; dependency vulnerability scanning is not part of the workflow.
+- GitHub Actions references use major-version tags (for example, `actions/checkout@v4`) rather than immutable commit SHAs. This is common but leaves a supply-chain hardening opportunity.
+- The local Docker Compose database uses a development fallback password (`change-me-local-only`). This must never be reused in a deployed environment; production credentials must come from a managed secret store.
 - The current frontend is still a Vite placeholder; Next.js is a planned migration, not an existing implementation.
 - A code review of the current `main` snapshot cannot establish whether suspicious historical code ran on a developer machine or in a deployment.
 - No conclusion has been reached about historical credential exposure.
