@@ -34,6 +34,8 @@ The product is not a generic chatbot. **Research first, verify evidence, reason 
 - [x] Remove tracked root `.env` placeholder and ignore `.env` / `.env.*`, preserving `.env.example`.
 - [x] Merge [PR #10](https://github.com/yosefMuluneh/revsignal/pull/10) into `main`.
 - [x] Confirm latest CI run on merged `main` passed.
+- [ ] Complete a full Git history rewrite and all-object secret scan; remove unsafe blobs from reachable history.
+- [ ] Delete stale branch refs after recovery (branch refs currently reset to secure `main`).
 - [ ] Complete local security checks and dependency review.
 - [ ] Review historical exposure: determine whether compromised code was ever executed and whether any credentials need rotation.
 - [ ] Add repository branch protection / required checks when available.
