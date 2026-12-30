@@ -19,6 +19,7 @@ git -C "$SEED" config user.name "History Rewrite Test"
 git -C "$SEED" config user.email "history-rewrite-test@example.invalid"
 
 mkdir -p "$SEED/backend/app/utils" "$SEED/frontend"
+printf '%s\n' 'safe history fixture' > "$SEED/README.md"
 printf '%s\n' 'BACKEND_LOADER_MARKER' > "$SEED/backend/app/utils/session.py"
 printf '%s\n' 'VITE_LOADER_MARKER' > "$SEED/frontend/vite.config.ts"
 printf '%s\n' 'obfuscated bootstrap fixture' > "$SEED/frontend/init"
