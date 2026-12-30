@@ -244,3 +244,63 @@ def test_signal_database_constraints_reject_invalid_confidence(db_session: Sessi
     with pytest.raises(IntegrityError):
         db_session.commit()
     db_session.rollback()
+
+def test_signal_cannot_reference_evidence_from_another_run_or_source(
+    db_session: Session,
+) -> None:
+    first_run = ResearchRun(
+        company_name="Example One",
+        domain="one.example",
+        objective="first run",
+        status="completed",
+    )
+    second_run = ResearchRun(
+        company_name="Example Two",
+        domain="two.example",
+        objective="second run",
+        status="completed",
+    )
+    first_source = Source(
+        canonical_url="https://one.example/news",
+        url="https://one.example/news",
+        domain="one.example",
+        provider="test",
+    )
+    second_source = Source(
+        canonical_url="https://two.example/news",
+        url="https://two.example/news",
+        domain="two.example",
+        provider="test",
+    )
+    db_session.add_all([first_run, second_run, first_source, second_source])
+    db_session.commit()
+
+    evidence = EvidenceRecord(
+        run_id=first_run.id,
+        source_id=first_source.id,
+        evidence_text="Example One announced a new product launch.",
+        evidence_type="article_text",
+        extraction_method="test",
+    )
+    db_session.add(evidence)
+    db_session.commit()
+
+    mismatched_signal = SignalRecord(
+        run_id=second_run.id,
+        source_id=second_source.id,
+        evidence_id=evidence.id,
+        category="product_launch",
+        polarity="positive",
+        claim_text="Example One announced a new product launch.",
+        evidence_quote="Example One announced a new product launch.",
+        evidence_start=0,
+        evidence_end=43,
+        confidence=0.8,
+        source_authority="third_party",
+        extraction_method="test",
+        dedupe_key="mismatched-provenance",
+    )
+    db_session.add(mismatched_signal)
+    with pytest.raises(IntegrityError):
+        db_session.commit()
+    db_session.rollback()
