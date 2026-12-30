@@ -47,7 +47,7 @@ bash scripts/rewrite_unsafe_history.sh
 ```
 
 The script:
-- Creates a full mirror backup in ~/revsignal-history-cleanup/revsignal.git.
+- Creates an untouched original mirror backup in ~/revsignal-history-cleanup/original.git and a separate rewritten mirror in ~/revsignal-history-cleanup/rewritten.git.
 - Removes the historical backend/app/utils/session.py, all historical versions of frontend/vite.config.ts, frontend/init, and root .env from mirrored branch/tag history.
 - Restores the current safe Vite configuration as a new commit.
 - Requires a typed confirmation before force-updating main and deleting every other branch ref.
