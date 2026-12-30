@@ -23,7 +23,7 @@ git clone --mirror "$REPO_URL" "$MIRROR_DIR"
 
 echo "Saving the current safe Vite configuration before removing its historical versions."
 git --git-dir="$MIRROR_DIR" show refs/heads/main:frontend/vite.config.ts > "$SAFE_VITE"
-if grep -Eiq 'eval[[:space:]]*\\(|node-fetch|AUTH_API_KEY' "$SAFE_VITE"; then
+if grep -Eiq 'eval[[:space:]]*\(|node-fetch|AUTH_API_KEY' "$SAFE_VITE"; then
   echo "Refusing to rewrite: current main Vite config does not pass the safe-config check." >&2
   exit 1
 fi
@@ -92,7 +92,7 @@ if git --git-dir="$MIRROR_DIR" cat-file -e refs/heads/main:backend/app/utils/ses
   echo "The current main tree still contains the backend loader." >&2
   exit 1
 fi
-if git --git-dir="$MIRROR_DIR" show refs/heads/main:frontend/vite.config.ts | grep -Eiq 'eval[[:space:]]*\\(|node-fetch|AUTH_API_KEY'; then
+if git --git-dir="$MIRROR_DIR" show refs/heads/main:frontend/vite.config.ts | grep -Eiq 'eval[[:space:]]*\(|node-fetch|AUTH_API_KEY'; then
   echo "The restored Vite config failed its safe-config check." >&2
   exit 1
 fi
