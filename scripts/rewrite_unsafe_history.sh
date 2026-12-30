@@ -23,6 +23,14 @@ git clone --mirror "$REPO_URL" "$MIRROR_DIR"
 
 echo "Saving the current safe Vite configuration before removing its historical versions."
 git --git-dir="$MIRROR_DIR" show refs/heads/main:frontend/vite.config.ts > "$SAFE_VITE"
+if grep -Eiq 'eval[[:space:]]*\\(|node-fetch|AUTH_API_KEY' "$SAFE_VITE"; then
+  echo "Refusing to rewrite: current main Vite config does not pass the safe-config check." >&2
+  exit 1
+fi
+if git --git-dir="$MIRROR_DIR" cat-file -e refs/heads/main:backend/app/utils/session.py 2>/dev/null; then
+  echo "Refusing to rewrite: current main still contains the backend loader." >&2
+  exit 1
+fi
 
 echo "Removing unsafe historical paths from every mirrored branch and tag."
 git -C "$MIRROR_DIR" filter-repo --force \
@@ -78,6 +86,14 @@ if git --git-dir="$MIRROR_DIR" log --all -S'eval(proxyInfo)' --oneline | grep -q
 fi
 if git --git-dir="$MIRROR_DIR" log --all -- backend/app/utils/session.py | grep -q .; then
   echo "The removed backend loader path remains in reachable history." >&2
+  exit 1
+fi
+if git --git-dir="$MIRROR_DIR" cat-file -e refs/heads/main:backend/app/utils/session.py 2>/dev/null; then
+  echo "The current main tree still contains the backend loader." >&2
+  exit 1
+fi
+if git --git-dir="$MIRROR_DIR" show refs/heads/main:frontend/vite.config.ts | grep -Eiq 'eval[[:space:]]*\\(|node-fetch|AUTH_API_KEY'; then
+  echo "The restored Vite config failed its safe-config check." >&2
   exit 1
 fi
 
