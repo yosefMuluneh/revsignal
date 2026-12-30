@@ -20,6 +20,7 @@ from app.research.providers import SearchProviderError
 from app.research.schemas import ResearchRequest, SourceResult
 from app.research.service import execute_research
 
+
 class FakeProvider:
     name = "fake"
 
