@@ -47,7 +47,7 @@ jobs:
       - name: Lint
         run: ruff check .
       - name: Check formatting
-        run: ruff format --diff .
+        run: ruff format --check .
       - name: Apply migrations to empty PostgreSQL database
         run: alembic upgrade head
       - name: Test
