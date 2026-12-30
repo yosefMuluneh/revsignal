@@ -55,10 +55,12 @@ if git -C "$VERIFY" log --all -S'VITE_LOADER_MARKER' --oneline | grep -q .; then
   echo "Unsafe Vite loader content survived the rewrite." >&2
   exit 1
 fi
-if git -C "$VERIFY" log --all -- backend/app/utils/session.py | grep -q .; then
-  echo "Unsafe backend loader path survived the rewrite." >&2
-  exit 1
-fi
+for unsafe_path in backend/app/utils/session.py frontend/init .env; do
+  if git -C "$VERIFY" log --all -- "$unsafe_path" | grep -q .; then
+    echo "Removed unsafe path survived the rewrite: $unsafe_path" >&2
+    exit 1
+  fi
+done
 if [[ -e "$VERIFY/backend/app/utils/session.py" || -e "$VERIFY/frontend/init" || -e "$VERIFY/.env" ]]; then
   echo "A removed unsafe path exists in the rewritten main tree." >&2
   exit 1
