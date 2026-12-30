@@ -41,4 +41,4 @@ See [Development Guide](docs/DEVELOPMENT.md). Never commit real credentials or `
 
 Security cleanup PR #10 is merged. The old research and signal branches were not merged wholesale; reviewed code is being selectively recovered on a fresh branch from secure `main`. The removed Ethereum-based JavaScript loader and remote-evaluating Vite bootstrap are not part of this recovery.
 
-See [Security Review](docs/SECURITY_REVIEW.md) for repository findings and remaining actions.
+See [Security Review](docs/SECURITY_REVIEW.md) for findings and [History Cleanup](docs/HISTORY_CLEANUP.md) for the controlled Git history rewrite procedure.
