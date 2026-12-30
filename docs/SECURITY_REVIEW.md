@@ -59,7 +59,8 @@ Do not run historical PR commits or recover code wholesale. The old branch refs 
 - [ ] Review local machines and deployment history for execution of commit `8a2e...` or the historical research/signal branches; the inspected CI logs do not confirm remote payload execution.
 - [ ] Rotate credentials that may have been present in local environments or deployment contexts that ran the affected code. The inspected CI workflows did not explicitly inject repository secrets, but local environment exposure remains unknown.
 - [ ] Rewrite Git history to remove the known unsafe loader paths and all other confirmed sensitive blobs; then force-update `main` and all branch refs. Coordinate closed-PR refs and cached views with GitHub Support if they remain reachable.
-- [ ] Run secret scanning across all historical Git objects and investigate any findings. Removing a file from the current tree does not erase it from history.
+- [ ] Run secret scanning across all historical Git objects and investigate any findings.
+- [ ] Execute the prepared history rewrite after reviewing the script and confirming SSH push access. The script has passed its isolated CI fixture but has not yet been run against the real repository. Removing a file from the current tree does not erase it from history.
 - [ ] Commit a Python dependency lockfile and enable dependency alerts; PR #12 adds CI vulnerability audits but does not yet pin the full Python dependency graph.
 - [ ] Add branch protection or rules requiring pull requests and passing CI on `main`.
 - [ ] Add static security analysis and historical secret scanning; dependency audits are included in the recovery PR but not yet merged.
