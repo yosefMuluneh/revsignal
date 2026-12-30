@@ -76,10 +76,12 @@ done < <(git ls-remote --heads "$REPO_URL")
 
 echo
 echo "Verifying the rewritten local history."
-if git --git-dir="$MIRROR_DIR" log --all -- backend/app/utils/session.py | grep -q .; then
-  echo "The removed backend loader path remains in reachable history." >&2
-  exit 1
-fi
+for unsafe_path in backend/app/utils/session.py frontend/init .env; do
+  if git --git-dir="$MIRROR_DIR" log --all -- "$unsafe_path" | grep -q .; then
+    echo "Removed unsafe path remains in reachable history: $unsafe_path" >&2
+    exit 1
+  fi
+done
 if git --git-dir="$MIRROR_DIR" cat-file -e refs/heads/main:backend/app/utils/session.py 2>/dev/null; then
   echo "The current main tree still contains the backend loader." >&2
   exit 1
