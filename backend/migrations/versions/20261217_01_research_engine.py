@@ -76,6 +76,7 @@ def upgrade() -> None:
         sa.Column(
             "created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
         ),
+        sa.UniqueConstraint("id", "run_id", "source_id", name="uq_evidence_identity"),
     )
     op.create_index("ix_evidence_records_run_id", "evidence_records", ["run_id"])
     op.create_index("ix_evidence_records_source_id", "evidence_records", ["source_id"])
