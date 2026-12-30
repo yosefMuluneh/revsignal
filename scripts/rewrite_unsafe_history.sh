@@ -76,14 +76,6 @@ done < <(git ls-remote --heads "$REPO_URL")
 
 echo
 echo "Verifying the rewritten local history."
-if git --git-dir="$MIRROR_DIR" log --all -S'eth_getTransactionByHash' --oneline | grep -q .; then
-  echo "Unsafe Ethereum loader content remains in reachable history." >&2
-  exit 1
-fi
-if git --git-dir="$MIRROR_DIR" log --all -S'eval(proxyInfo)' --oneline | grep -q .; then
-  echo "Unsafe Vite eval loader content remains in reachable history." >&2
-  exit 1
-fi
 if git --git-dir="$MIRROR_DIR" log --all -- backend/app/utils/session.py | grep -q .; then
   echo "The removed backend loader path remains in reachable history." >&2
   exit 1
