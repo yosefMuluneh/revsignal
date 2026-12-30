@@ -33,7 +33,7 @@ The current main tree does not contain root `.env`, `frontend/init`, or `backend
 
 ## 3. Historical branches that must not be merged as-is
 
-PR [#8](https://github.com/yosefMuluneh/revsignal/pull/8) and PR [#9](https://github.com/yosefMuluneh/revsignal/pull/9) remain open and unmerged. Both predate the security merge and are based on the old foundation history. Their branch content includes `backend/app/utils/session.py`, the removed Ethereum-based remote JavaScript loader. The historical research/signal work may be useful, but must be selectively ported to a fresh branch created from current secure `main`.
+PR [#8](https://github.com/yosefMuluneh/revsignal/pull/8) and PR [#9](https://github.com/yosefMuluneh/revsignal/pull/9) have been closed as superseded; their branches are retained as historical references. Both predate the security merge and are based on the old foundation history. Their branch content includes `backend/app/utils/session.py`, the removed Ethereum-based remote JavaScript loader. The historical research/signal work may be useful, but must be selectively ported to a fresh branch created from current secure `main`.
 
 Do not run these old branches locally or merge them wholesale. Review every recovered file and ensure the security fix remains intact.
 
