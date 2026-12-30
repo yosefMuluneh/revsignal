@@ -37,9 +37,7 @@ def test_classifies_multiple_signal_categories_from_distinct_sentences() -> None
 
 
 def test_negative_adoption_signal_is_not_mislabeled_as_positive() -> None:
-    text = (
-        "Customers are not rushing to adopt the newly launched software bundle."
-    )
+    text = "Customers are not rushing to adopt the newly launched software bundle."
 
     signals = extract_signals(text, "search_snippet")
 
@@ -75,7 +73,6 @@ def test_snippet_and_article_evidence_use_different_confidence_levels() -> None:
     assert article[0].dedupe_key == snippet[0].dedupe_key
 
 
-
 def test_ignores_truncated_provider_excerpt_but_keeps_complete_sentence() -> None:
     text = (
         "Today, Microsoft is announcing one of the largest single capacity additions "
@@ -88,9 +85,7 @@ def test_ignores_truncated_provider_excerpt_but_keeps_complete_sentence() -> Non
     assert len(signals) == 1
     assert signals[0].category == "capacity"
     assert signals[0].claim_text.endswith("in our history.")
-    assert text[signals[0].evidence_start : signals[0].evidence_end] == (
-        signals[0].evidence_quote
-    )
+    assert text[signals[0].evidence_start : signals[0].evidence_end] == (signals[0].evidence_quote)
 
 
 def test_recovers_complete_customer_adoption_claim_before_snippet_truncation() -> None:
@@ -111,8 +106,7 @@ def test_recovers_complete_customer_adoption_claim_before_snippet_truncation() -
 
 def test_recovers_manulife_quantified_copilot_deployment_from_snippet() -> None:
     text = (
-        "Manulife will expand deployment of Microsoft 365 Copilot to more than "
-        "30,000 employees ..."
+        "Manulife will expand deployment of Microsoft 365 Copilot to more than 30,000 employees ..."
     )
 
     signals = extract_signals(text, "search_snippet")
@@ -133,7 +127,6 @@ def test_recovers_product_general_availability_from_snippet() -> None:
     assert len(signals) == 1
     assert signals[0].category == "product_launch"
     assert "general availability" in signals[0].claim_text
-
 
 
 def test_separates_search_result_headline_from_preview_fragment() -> None:
@@ -171,9 +164,7 @@ def test_classifies_customer_adoption_expansion_over_partnership_context() -> No
 
 
 def test_classifies_data_center_power_agreement_as_capacity_with_neutral_polarity() -> None:
-    text = (
-        "Chevron signs 20-year power agreement with Microsoft for West Texas data center."
-    )
+    text = "Chevron signs 20-year power agreement with Microsoft for West Texas data center."
 
     signals = extract_signals(text, "search_snippet")
 
@@ -186,6 +177,7 @@ def test_ignores_unicode_ellipsis_even_before_closing_quote() -> None:
     text = "Microsoft and Mistral expand their strategic partnership for…”"
 
     assert extract_signals(text, "search_snippet") == []
+
 
 def test_ignores_release_notes_instructions_and_navigation_text() -> None:
     text = (
@@ -220,9 +212,7 @@ def test_classifies_extended_partnership_as_partnership_not_investment() -> None
 
 
 def test_classifies_customer_infrastructure_adoption_as_customer_win() -> None:
-    text = (
-        "Microsoft will deploy 3M's proprietary optical technology in Azure data centers."
-    )
+    text = "Microsoft will deploy 3M's proprietary optical technology in Azure data centers."
 
     signals = extract_signals(text, "article_text")
 
@@ -241,15 +231,13 @@ def test_does_not_treat_newly_launched_business_unit_as_product_launch() -> None
 
 def test_clarity_access_expansion_is_not_mislabeled_as_product_launch() -> None:
     text = (
-        "Microsoft Clarity launched AI Visibility to select customers and is now "
-        "expanding access."
+        "Microsoft Clarity launched AI Visibility to select customers and is now expanding access."
     )
 
     signals = extract_signals(text, "article_text")
 
     assert len(signals) == 1
     assert signals[0].category == "expansion"
-
 
 
 def test_classifies_limited_product_adoption_as_negative() -> None:
@@ -279,8 +267,7 @@ def test_splits_press_release_bullets_and_dateline_into_separate_claims() -> Non
 
     assert len(signals) >= 3
     assert all(
-        text[item.evidence_start : item.evidence_end] == item.evidence_quote
-        for item in signals
+        text[item.evidence_start : item.evidence_end] == item.evidence_quote for item in signals
     )
     assert not any("REDMOND, WA" in item.claim_text for item in signals)
 
@@ -295,9 +282,7 @@ def test_ignores_vague_retrospective_investment_statement() -> None:
 
 
 def test_extracts_complete_advisor_assistant_launch_before_truncated_preview() -> None:
-    text = (
-        "Manulife launches new Advisor AI Assistant, expanding AI-enabled ..."
-    )
+    text = "Manulife launches new Advisor AI Assistant, expanding AI-enabled ..."
 
     signals = extract_signals(text, "search_snippet")
 
@@ -320,6 +305,7 @@ def test_recognizes_partnership_extending_company_strategy_as_partnership_signal
     assert len(signals) == 1
     assert signals[0].category == "partnership"
     assert signals[0].polarity == "positive"
+
 
 def test_google_redirect_domains_have_unknown_source_authority() -> None:
     assert classify_source_authority("microsoft.com", "www.google.com") == "unknown"
@@ -351,6 +337,7 @@ def test_drops_truncated_duplicate_launch_sentence_from_snippet() -> None:
     assert text[signals[0].evidence_start : signals[0].evidence_end] == (
         signals[0].evidence_quote
     )
+
 
 def test_ignores_copilot_release_note_navigation_expansion() -> None:
     text = (
@@ -418,8 +405,7 @@ def test_strips_release_note_web_heading_from_signal_evidence() -> None:
     assert len(signals) == 2
     assert all("[Web]" not in item.claim_text for item in signals)
     assert all(
-        text[item.evidence_start:item.evidence_end] == item.evidence_quote
-        for item in signals
+        text[item.evidence_start : item.evidence_end] == item.evidence_quote for item in signals
     )
     assert signals[0].polarity == "positive"
     assert signals[1].polarity == "positive"
