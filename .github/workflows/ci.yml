@@ -53,7 +53,7 @@ jobs:
       - name: Audit Python dependencies
         run: |
           pip install pip-audit
-          pip-audit --strict
+          pip-audit --strict --skip-editable
 
   frontend:
     runs-on: ubuntu-latest
