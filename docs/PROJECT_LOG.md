@@ -18,7 +18,7 @@
 
 **Security note:** The unsafe loader exists in commit `8a2e...` in main ancestry, but it is distinct from PR #7's recorded head/merge commit. The inspected main/PR8/PR9 CI runs failed backend lint before tests; their frontend builds failed at `atob()` before remote fetch/eval. No inspected CI run proves the remote payload executed. Local/deployment execution remains unknown. History rewriting, GitHub pull-ref cleanup, and historical secret review remain necessary.
 
-**Decision:** Accepted as the M1 recovery slice, pending final CI and local verification.
+**Decision:** Accepted. PR #12 was squash-merged into main as commit `6aabf65311fe47ffe2e74ec6076995c162ff0385` after all CI checks passed. Local verification remains.
 
 This is the durable record of project decisions and plan adjustments. Add newest entries at the top. Do not silently change the roadmap.
 
