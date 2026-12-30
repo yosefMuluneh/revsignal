@@ -33,26 +33,29 @@ The current main tree does not contain root `.env`, `frontend/init`, or `backend
 
 ## 3. Historical branches that must not be merged as-is
 
-PR [#8](https://github.com/yosefMuluneh/revsignal/pull/8) and PR [#9](https://github.com/yosefMuluneh/revsignal/pull/9) have been closed as superseded. Tree inspection also confirmed that `feature/project-foundation`, `feature/research-engine`, and `feature/signal-extraction` still contain `backend/app/utils/session.py` and the pre-cleanup Vite configuration. These branch refs are quarantined historical material; do not check them out or run them. The historical research/signal work may be useful, but must be selectively ported to a fresh branch created from current secure `main`.
+PR [#8](https://github.com/yosefMuluneh/revsignal/pull/8) and PR [#9](https://github.com/yosefMuluneh/revsignal/pull/9) have been closed as superseded. Tree inspection confirmed that `feature/project-foundation`, `feature/research-engine`, and `feature/signal-extraction` contained `backend/app/utils/session.py` and the pre-cleanup Vite configuration. After selectively recovering useful code into `feature/research-foundation-recovery`, all five stale branch refs (`docs/flagship-product-blueprint`, `feature/project-foundation`, `feature/research-engine`, `feature/signal-extraction`, and `security/remove-obfuscated-init`) were force-reset to the secure `main` commit. They no longer expose the unsafe trees through their branch names. The historical research/signal work may be useful, but must be selectively ported to a fresh branch created from current secure `main`.
 
-Do not run these old branches locally or merge them wholesale. Recover only reviewed files on a fresh branch from secure `main`, then delete the unsafe legacy branch refs. The merged `security/remove-obfuscated-init` branch does not contain the backend loader.
+Do not run historical PR commits or recover code wholesale. The old branch refs have been reset to secure `main`, but the branch names have not been deleted. The merged `security/remove-obfuscated-init` branch did not contain the backend loader.
 
 ## 4. Repository controls and gaps
 
 - No GitHub branch protection/rulesets were returned for this repository at review time.
-- The three legacy feature branch refs listed above still contain unsafe historical code even though current `main` does not.
+- Stale branch refs have been reset to the secure `main` snapshot; they have not been deleted. The active recovery branch is the only feature branch containing new research code.
 - Current CI is not a comprehensive security pipeline. It runs `npm install` rather than `npm ci`; Python dependencies are declared with version ranges and no Python lockfile is present on `main`; dependency vulnerability scanning is not part of the workflow.
 - GitHub Actions references use major-version tags (for example, `actions/checkout@v4`) rather than immutable commit SHAs. This is common but leaves a supply-chain hardening opportunity.
 - The local Docker Compose database uses a development fallback password (`change-me-local-only`). This must never be reused in a deployed environment; production credentials must come from a managed secret store.
 - The current frontend is still a Vite placeholder; Next.js is a planned migration, not an existing implementation.
-- A code review of the current `main` snapshot cannot establish whether suspicious historical code ran on a developer machine or in a deployment.
+- The current `main` snapshot is clean of the known loaders, but its Git ancestry still contains the original unsafe `backend/app/utils/session.py` and Vite loader in the Stage 1 commit. A history rewrite is required to remove those blobs from reachable history.
+- Closed PR references #8 and #9 may retain their original commits even after their source branch refs are reset. GitHub may retain pull-request refs and cached views; these require explicit verification and may require GitHub Support for complete purge.
+- No repository-wide secret scan of all historical objects has yet been completed.
 - No conclusion has been reached about historical credential exposure.
 
 ## 5. Required follow-up before production
 
 - [ ] Inspect local machines, CI logs, and deployment history around commits that introduced the remote loaders.
 - [ ] Determine whether the loaders were ever executed; if uncertain, rotate potentially exposed credentials (GitHub, Serper, Groq, LangSmith, database, hosting).
-- [ ] Review Git history for other secret-bearing commits; removing a file from the current tree does not erase it from history.
+- [ ] Rewrite Git history to remove the known unsafe loader paths and all other confirmed sensitive blobs; then force-update `main` and all branch refs. Coordinate closed-PR refs and cached views with GitHub Support if they remain reachable.
+- [ ] Run secret scanning across all historical Git objects and investigate any findings. Removing a file from the current tree does not erase it from history.
 - [ ] Run secret scanning across repository history and current branches.
 - [ ] Review direct and transitive dependencies; add automated dependency alerts/scanning and lockfile policy.
 - [ ] Add branch protection or rules requiring pull requests and passing CI on `main`.
