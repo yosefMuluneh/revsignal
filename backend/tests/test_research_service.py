@@ -2,12 +2,19 @@ from datetime import UTC, datetime
 
 import pytest
 from sqlalchemy import create_engine, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
 from app.core.config import Settings
 from app.db.base import Base
-from app.db.models import EvidenceRecord, ResearchRunSource, SignalRecord, Source
+from app.db.models import (
+    EvidenceRecord,
+    ResearchRun,
+    ResearchRunSource,
+    SignalRecord,
+    Source,
+)
 from app.research.article_fetcher import ArticleFetchResult
 from app.research.providers import SearchProviderError
 from app.research.schemas import ResearchRequest, SourceResult
@@ -189,3 +196,51 @@ def test_extracted_article_generates_evidence_linked_signals(
             signal.evidence_quote
         )
         assert signal.source_id == evidence.source_id
+
+def test_signal_database_constraints_reject_invalid_confidence(db_session: Session) -> None:
+    run = ResearchRun(
+        company_name="Example Inc",
+        domain="example.com",
+        objective="test evidence",
+        status="completed",
+    )
+    source = Source(
+        canonical_url="https://example.com/news",
+        url="https://example.com/news",
+        title="Example launch",
+        snippet="Example launch evidence.",
+        domain="example.com",
+        provider="test",
+    )
+    db_session.add_all([run, source])
+    db_session.commit()
+
+    evidence = EvidenceRecord(
+        run_id=run.id,
+        source_id=source.id,
+        evidence_text="Example Inc announced a new product launch.",
+        evidence_type="article_text",
+        extraction_method="test",
+    )
+    db_session.add(evidence)
+    db_session.commit()
+
+    invalid_signal = SignalRecord(
+        run_id=run.id,
+        source_id=source.id,
+        evidence_id=evidence.id,
+        category="product_launch",
+        polarity="positive",
+        claim_text="Example Inc announced a new product launch.",
+        evidence_quote="Example Inc announced a new product launch.",
+        evidence_start=0,
+        evidence_end=45,
+        confidence=1.2,
+        source_authority="first_party",
+        extraction_method="test",
+        dedupe_key="invalid-confidence",
+    )
+    db_session.add(invalid_signal)
+    with pytest.raises(IntegrityError):
+        db_session.commit()
+    db_session.rollback()
