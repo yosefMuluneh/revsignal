@@ -1,49 +1,89 @@
-# Local Development
+# Development
 
-## Prerequisites
-- Git
+## Requirements
+
 - Python 3.11+
 - Node.js 22+
-- Docker Engine / Docker Desktop with Compose
+- npm
+- Docker Engine and Docker Compose
+- Serper API key for live research (optional for local unit tests)
 
-## Configure environment
+## Configure the environment
+
 From the repository root:
+
 ```bash
 cp .env.example .env
 ```
-These are local defaults only. Never commit real credentials or a real `.env` file.
+
+Edit `.env` to add `SERPER_API_KEY` for live research. Never commit this file. The database credentials in `.env.example` are local-development defaults only.
 
 ## Start PostgreSQL
+
 ```bash
 docker compose up -d db
 docker compose ps
 ```
-PostgreSQL is exposed on host port **5434** to reduce conflicts with a local PostgreSQL installation.
 
-## Run the API
+PostgreSQL is exposed on port 5434.
+
+## Backend
+
 ```bash
 cd backend
-python -m venv .venv
-source .venv/bin/activate  # PowerShell: .venv\\Scripts\\Activate.ps1
-pip install -e ".[dev]"
-uvicorn app.main:app --reload --port 8000
+uv venv
+uv sync --extra dev
+uv run alembic upgrade head
+uv run ruff check .
+uv run pytest
+uv run uvicorn app.main:app --reload --port 8000
 ```
-- Liveness: http://localhost:8000/health
-- Readiness (requires PostgreSQL): http://localhost:8000/health/ready
-- OpenAPI: http://localhost:8000/docs
 
-## Run the web client
-In another terminal:
+The API docs are available at `http://localhost:8000/docs`.
+
+## Research API
+
+Start a bounded research run:
+
+```bash
+curl -X POST http://localhost:8000/api/v1/research-runs \
+  -H "Content-Type: application/json" \
+  -d '{"company_name":"Example Inc","domain":"example.com","objective":"recent product launches and expansion signals"}'
+```
+
+List runs with bounded pagination:
+
+```bash
+curl "http://localhost:8000/api/v1/research-runs?limit=20&offset=0"
+```
+
+Retrieve a run and inspect source/evidence/signal provenance:
+
+```bash
+curl http://localhost:8000/api/v1/research-runs/<run-id>
+```
+
+Search snippets are provider-supplied excerpts, not verified company facts. Article text is extracted from the source page. Rule-based signals are candidate events, not verified claims. Their offsets point to exact evidence text; their confidence values are heuristic scores, not calibrated probabilities.
+
+A run can be `completed`, `partial`, `no_results`, or `failed`. Article-fetch failure does not discard a successful search result. Partial search-provider failure is surfaced in the run's error message.
+
+## Frontend
+
+The current frontend remains the Vite placeholder until the planned Next.js migration milestone.
+
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
-Open http://localhost:5173.
 
-## Run checks
-Backend: `cd backend && ruff check . && pytest`  
-Frontend: `cd frontend && npm run build`
+## Verification
 
-## Current limitations
-Authentication, research endpoints, agent execution, and application database tables are not implemented yet. The readiness endpoint checks database connectivity; liveness intentionally does not depend on external services.
+```bash
+cd backend
+uv run ruff check .
+uv run pytest
+uv run alembic upgrade head
+```
+
+CI additionally applies migrations to a fresh PostgreSQL 16 database and builds the frontend using `npm ci`.
