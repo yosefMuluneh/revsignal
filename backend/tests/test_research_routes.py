@@ -22,9 +22,7 @@ class FakeProvider:
             SourceResult(
                 url="https://news.example.org/example-launch",
                 title="Example Inc announces a new product launch",
-                snippet=(
-                    "Example Inc announced a new product launch for enterprise customers."
-                ),
+                snippet=("Example Inc announced a new product launch for enterprise customers."),
                 published_at="Dec 10, 2026",
             )
         ]
@@ -41,9 +39,7 @@ def api_client(monkeypatch: pytest.MonkeyPatch) -> Generator[TestClient, None, N
     session_factory = sessionmaker(bind=engine, expire_on_commit=False)
     settings = Settings(research_article_fetch_enabled=False)
     monkeypatch.setattr(research_routes, "get_settings", lambda: settings)
-    monkeypatch.setattr(
-        research_routes, "SerperSearchProvider", lambda _: FakeProvider()
-    )
+    monkeypatch.setattr(research_routes, "SerperSearchProvider", lambda _: FakeProvider())
 
     def override_get_db():
         with session_factory() as session:
