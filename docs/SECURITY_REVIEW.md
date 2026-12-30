@@ -2,7 +2,7 @@
 
 > **Review date:** 2026-12-30  
 > **Scope:** Current public GitHub `main` tree, PR #10 merge, selected historical PR/branch metadata, and current CI configuration.  
-> **Status:** Current tree and active branch refs are cleaned of the known loader; historical execution risk is confirmed and full history purge remains outstanding. This is not a formal penetration test.
+> **Status:** Current tree and stale branch tips are clean of the known loader; unsafe code remains in historical Git ancestry. Execution of the remote payload is unproven. Full history purge remains outstanding. This is not a formal penetration test.
 
 ## 1. Confirmed remediation
 
@@ -41,25 +41,25 @@ Do not run historical PR commits or recover code wholesale. The old branch refs 
 
 - No GitHub branch protection/rulesets were returned for this repository at review time.
 - Stale branch refs have been reset to the secure `main` snapshot; they have not been deleted. The active recovery branch is the only feature branch containing new research code.
-- Current CI is not a comprehensive security pipeline. It runs `npm install` rather than `npm ci`; Python dependencies are declared with version ranges and no Python lockfile is present on `main`; dependency vulnerability scanning is not part of the workflow.
+- The current recovery PR adds `npm ci`, `npm audit`, `pip-audit`, PostgreSQL migration testing, and a history-rewrite fixture. These checks are not yet part of `main` until PR #12 is merged and verified. Python dependencies still need a committed lockfile.
 - GitHub Actions references use major-version tags (for example, `actions/checkout@v4`) rather than immutable commit SHAs. This is common but leaves a supply-chain hardening opportunity.
 - The local Docker Compose database uses a development fallback password (`change-me-local-only`). This must never be reused in a deployed environment; production credentials must come from a managed secret store.
 - The current frontend is still a Vite placeholder; Next.js is a planned migration, not an existing implementation.
 - The current `main` snapshot is clean of the known loaders, but its Git ancestry still contains the original unsafe `backend/app/utils/session.py` and Vite loader in the Stage 1 commit. A history rewrite is required to remove those blobs from reachable history.
-- **Historical CI execution attempt confirmed:** PR #7's CI run (`50032547800`, 2026-12-17) completed both jobs successfully. Its backend `pytest` step ran one test; `backend/tests/test_health.py` imports `app.main`, and the Stage 1 `app.main` imported `utils.session`. That module invoked `_bootstrap()` at import time, which attempted external HTTP retrieval and then Node execution of transaction-sourced JavaScript. The loader swallowed exceptions, so the logs cannot prove whether the remote payload was retrieved or executed. Treat the runner as potentially exposed.
-- The same PR #7 CI run executed `npm run build`, which loaded the old Vite config. The workflow did not explicitly pass `AUTH_API_KEY`; no evidence from the run establishes successful remote evaluation by that frontend loader.
-- PR #10's statement that the mechanisms were not executed "during this review" applies to the later security review; it does not negate the earlier PR #7 CI execution attempt.
+- **History anomaly:** commit `8a2e371cb9bbaad128dbf4bcbe3ce5a09ec8e9d6` is in the current `main` ancestry and contains the unsafe backend loader and Vite config. It is distinct from PR #7's recorded head `9379ebfe9565d91dd54ef2a3d8ff20eb4d934015` and recorded merge commit `829bac270aedd51af88f5e41ef2acae5d18353d6`, whose trees do not contain those loaders. The reason for this divergent commit in `main` history is not established.
+- **CI execution evidence:** PR #7's successful run `50032547800` used the clean PR head `9379...`, not commit `8a2e...`. The later main push run `51788641956` on `8a2e...` failed backend Ruff before pytest, so the backend loader was not imported by that run. The frontend build loaded the unsafe Vite config, emitted a direct-eval warning, then failed at `atob()` with `InvalidCharacterError` before the remote fetch/eval path. PR #8 and #9 CI runs followed the same pattern: backend lint failed before tests and frontend build failed at `atob()`. Therefore, these inspected CI runs do not establish successful remote payload execution.
+- Historical local/deployment execution remains unknown. The loader's broad exception handling and lack of telemetry prevent a definitive conclusion from source code alone. Do not claim either confirmed execution or confirmed non-execution.
+- No evidence from the inspected workflow files shows that repository secrets were explicitly injected into these CI steps. This does not rule out local environment exposure or other workflows/deployments.
 - Closed PR references #8 and #9 may retain their original commits even after their source branch refs are reset. GitHub may retain pull-request refs and cached views; these require explicit verification and may require GitHub Support for complete purge.
 - No repository-wide secret scan of all historical objects has yet been completed.
 - No conclusion has been reached about historical credential exposure.
 
 ## 5. Required follow-up before production
 
-- [ ] Treat the PR #7 GitHub Actions runner and any developer machine that ran the affected code as potentially exposed; review CI logs, runner state, local process/network history, and deployment history.
-- [ ] Rotate any credentials that may have been present in affected local environments or CI contexts (GitHub, Serper, Groq, LangSmith, database, hosting). The PR #7 workflow did not explicitly inject repository secrets, but local environment exposure remains unknown.
+- [ ] Review local machines and deployment history for execution of commit `8a2e...` or the historical research/signal branches; the inspected CI logs do not confirm remote payload execution.
+- [ ] Rotate credentials that may have been present in local environments or deployment contexts that ran the affected code. The inspected CI workflows did not explicitly inject repository secrets, but local environment exposure remains unknown.
 - [ ] Rewrite Git history to remove the known unsafe loader paths and all other confirmed sensitive blobs; then force-update `main` and all branch refs. Coordinate closed-PR refs and cached views with GitHub Support if they remain reachable.
 - [ ] Run secret scanning across all historical Git objects and investigate any findings. Removing a file from the current tree does not erase it from history.
-- [ ] Run secret scanning across repository history and current branches.
 - [ ] Review direct and transitive dependencies; add automated dependency alerts/scanning and lockfile policy.
 - [ ] Add branch protection or rules requiring pull requests and passing CI on `main`.
 - [ ] Expand CI with dependency and static security checks appropriate to Python and Node.
