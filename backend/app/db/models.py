@@ -115,9 +115,7 @@ class ResearchRunSource(Base):
 class EvidenceRecord(Base):
     __tablename__ = "evidence_records"
     __table_args__ = (
-        UniqueConstraint(
-            "id", "run_id", "source_id", name="uq_evidence_identity"
-        ),
+        UniqueConstraint("id", "run_id", "source_id", name="uq_evidence_identity"),
         Index("ix_evidence_records_run_id", "run_id"),
         Index("ix_evidence_records_source_id", "source_id"),
     )
@@ -131,9 +129,7 @@ class EvidenceRecord(Base):
     )
     evidence_text: Mapped[str] = mapped_column(Text, nullable=False)
     query: Mapped[str | None] = mapped_column(Text)
-    evidence_type: Mapped[str] = mapped_column(
-        String(40), nullable=False, default="search_snippet"
-    )
+    evidence_type: Mapped[str] = mapped_column(String(40), nullable=False, default="search_snippet")
     extraction_method: Mapped[str] = mapped_column(
         String(40), nullable=False, default="provider_snippet"
     )
@@ -148,9 +144,7 @@ class EvidenceRecord(Base):
 class SignalRecord(Base):
     __tablename__ = "signal_records"
     __table_args__ = (
-        UniqueConstraint(
-            "run_id", "source_id", "dedupe_key", name="uq_signal_run_source_dedupe"
-        ),
+        UniqueConstraint("run_id", "source_id", "dedupe_key", name="uq_signal_run_source_dedupe"),
         ForeignKeyConstraint(
             ["evidence_id", "run_id", "source_id"],
             ["evidence_records.id", "evidence_records.run_id", "evidence_records.source_id"],
