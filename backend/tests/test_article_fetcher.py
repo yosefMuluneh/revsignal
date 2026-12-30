@@ -117,3 +117,10 @@ def test_article_fetcher_enforces_response_size_limit(
 
     assert result.status == "too_large"
     assert result.error_code == "response_too_large"
+
+def test_article_fetcher_rejects_scheme_mismatched_ports() -> None:
+    with pytest.raises(ValueError, match="unsupported_port"):
+        _validate_public_http_url("https://8.8.8.8:80/article")
+
+    with pytest.raises(ValueError, match="unsupported_port"):
+        _validate_public_http_url("http://8.8.8.8:443/article")
