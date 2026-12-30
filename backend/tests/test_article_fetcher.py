@@ -67,3 +67,53 @@ def test_article_fetcher_reports_timeout(monkeypatch: pytest.MonkeyPatch) -> Non
 
     assert result.status == "failed"
     assert result.error_code == "timeout"
+
+def test_article_fetcher_revalidates_redirect_destination(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    real_client = httpx.Client
+
+    def client_factory(**kwargs):
+        return real_client(
+            transport=httpx.MockTransport(
+                lambda request: httpx.Response(
+                    302,
+                    headers={"location": "http://127.0.0.1/internal"},
+                    request=request,
+                )
+            ),
+            **kwargs,
+        )
+
+    monkeypatch.setattr(article_fetcher.httpx, "Client", client_factory)
+
+    result = fetch_article("https://8.8.8.8/article")
+
+    assert result.status == "blocked"
+    assert result.error_code == "non_public_host"
+
+
+def test_article_fetcher_enforces_response_size_limit(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    real_client = httpx.Client
+
+    def client_factory(**kwargs):
+        return real_client(
+            transport=httpx.MockTransport(
+                lambda request: httpx.Response(
+                    200,
+                    headers={"content-type": "text/html"},
+                    content=b"x" * 2048,
+                    request=request,
+                )
+            ),
+            **kwargs,
+        )
+
+    monkeypatch.setattr(article_fetcher.httpx, "Client", client_factory)
+
+    result = fetch_article("https://8.8.8.8/article", max_bytes=1024)
+
+    assert result.status == "too_large"
+    assert result.error_code == "response_too_large"
