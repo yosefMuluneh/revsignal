@@ -1,140 +1,181 @@
 # RevSignal Roadmap
 
-> **Status:** Stage 1 — Foundation in progress  
-> **Product owner:** Yosef Muluneh  
-> **Delivery rule:** one stage at a time; merge only after local verification.
+> **Product:** Autonomous Market & Revenue Intelligence Platform  
+> **Positioning:** Hybrid market intelligence + revenue intelligence  
+> **Ambition:** Flagship, production-minded AI/agent engineering project  
+> **Current milestone:** M0 complete; M1 is next  
+> **Canonical design:** [Product Vision](docs/PRODUCT_VISION.md) · [Architecture](docs/ARCHITECTURE.md)
 
 ## Product objective
 
-Build a production-minded B2B revenue intelligence application. A user submits a target company and research objective. RevSignal conducts bounded web research, preserves source provenance, evaluates evidence, identifies plausible sales opportunities, and drafts outreach for human approval.
+Build an auditable intelligence platform that researches companies, competitors, markets, and industries; verifies evidence; extracts meaningful business signals; develops commercial opportunity hypotheses; and produces actionable reports with transparent provenance.
 
-## Product principles / non-goals
+The product is not a generic chatbot. **Research first, verify evidence, reason over verified information, recommend actionable opportunities.**
 
-- Source-backed claims: material findings must cite stored source records.
-- Bounded autonomy: explicit limits on iterations, tool calls, runtime, and output size.
-- Human-in-the-loop: no automatic email sending, CRM writes, or external side effects in the MVP.
-- Honest uncertainty: distinguish verified facts, inferences, and unknowns.
-- Reproducibility: persist runs, source snapshots/metadata, findings, and evaluation outcomes.
-- Security: no secrets in Git; validate inputs; isolate user/workspace data before multi-user release.
+## Delivery principles
 
-## MVP user journey
+- One milestone and focused PR at a time.
+- Start every implementation branch from the latest secure `main`.
+- Never merge historical branches wholesale when they predate a security fix.
+- User pulls and verifies locally before merge.
+- Keep this roadmap, architecture, and project log current.
+- No production deployment until the release criteria are met.
+- Every PR must include scope, tests, security implications, and remaining limitations.
 
-1. Submit a company name/domain and a research objective.
-2. Start a research run and observe its status.
-3. Agent plans and executes a bounded search workflow.
-4. Sources are normalized and evidence is extracted with provenance.
-5. Findings are checked for support and uncertainty.
-6. Generate prioritized opportunity hypotheses and tailored outreach drafts.
-7. Review, edit, and approve outputs; nothing is sent automatically.
+## Milestones
 
-## Delivery stages
+### M0 — Repository security recovery <badge>complete</badge>
 
-### Stage 1 — Foundation (current)
-**Scope**
-- Repository conventions, architecture and decision log.
-- Python/FastAPI backend skeleton with configuration and health endpoints.
-- PostgreSQL via Docker Compose; SQLAlchemy/Alembic foundation.
-- React + TypeScript frontend shell.
-- Automated backend/frontend checks in GitHub Actions.
-- Environment example, secret hygiene, local setup instructions.
+- [x] Remove obfuscated frontend initialization.
+- [x] Remove remote JavaScript download + `eval` from Vite config.
+- [x] Remove backend Ethereum-transaction JavaScript loader and unsafe startup imports.
+- [x] Remove tracked root `.env` placeholder and ignore `.env` / `.env.*`, preserving `.env.example`.
+- [x] Merge [PR #10](https://github.com/yosefMuluneh/revsignal/pull/10) into `main`.
+- [x] Confirm latest CI run on merged `main` passed.
+- [ ] Complete local security checks and dependency review.
+- [ ] Review historical exposure: determine whether compromised code was ever executed and whether any credentials need rotation.
+- [ ] Add repository branch protection / required checks when available.
 
-**Acceptance criteria**
-- Fresh clone can be started using documented commands.
-- Backend health endpoint responds without external API credentials.
-- Frontend builds cleanly.
-- Database service starts locally and backend can validate connectivity.
-- Migrations run from a clean database.
-- Automated checks run on pull requests.
-- No real credentials or personal data committed.
+**Exit status:** the security cleanup is merged and current `main` is the safe starting baseline for new work. This is not a claim that every historical commit or old feature branch is safe.
 
-### Stage 2 — Research engine
-- Search provider abstraction and Serper adapter.
-- Search result normalization, URL canonicalization, retrieval metadata.
-- Source persistence and deduplication.
-- Evidence extraction schema with source references.
-- Provider timeouts, retries, rate limits, and clear failure states.
+### M1 — Research and signal foundation (next)
 
-**Exit criteria:** a user can trigger a company search and inspect persisted source records; every extracted evidence item points to one or more sources.
+Recover the useful research and deterministic signal work from PRs #8 and #9, but reconstruct it on a fresh branch from secure `main`. Do not merge either historical PR as-is.
 
-### Stage 3 — Autonomous agent
-- LangGraph state and typed workflow contracts.
-- Research planning and tool selection.
-- Bounded execution (iteration/tool/time budgets).
-- Evidence sufficiency and targeted follow-up research.
-- Checkpointing, cancellation, retry policy, and traceability.
+**PR A — Research engine recovery**
+- Port search provider abstraction and Serper adapter.
+- Port diversified research queries, ranking, URL normalization, and deduplication.
+- Port bounded article retrieval with SSRF defenses and extraction diagnostics.
+- Persist research runs, sources, run-source links, and source-linked evidence.
+- Reconcile migrations, configuration, Docker Compose, and CI with secure `main`.
+- Remove any unsafe legacy loader or startup behavior; preserve the security fix.
 
-**Exit criteria:** an end-to-end research run completes deterministically within configured limits and records its steps and tool outcomes.
+**PR B — Signal intelligence**
+- Port deterministic event extraction as an explainable baseline.
+- Support product launches, partnerships, customer wins, investment, expansion, capacity, and financial performance.
+- Preserve exact evidence quotes, source links, offsets, extraction method, and heuristic confidence semantics.
+- Test deduplication, article-vs-snippet precedence, polarity, and failure handling.
+- Keep candidate signals distinct from verified facts.
 
-### Stage 4 — Intelligence generation
-- Evidence-grounded company brief.
-- Opportunity hypotheses with rationale, confidence, and evidence.
-- Explicit distinction between fact and inference.
-- Personalized outreach drafts linked to relevant evidence.
-- Structured output validation and unsupported-claim checks.
+**PR C — Domain and API hardening**
+- Normalize API schemas and error contracts.
+- Add pagination, filtering, and stable resource identifiers.
+- Establish organization/workspace ownership boundaries before multi-user functionality.
+- Add PostgreSQL integration tests and migration-from-empty-database coverage.
+- Ensure provider failures produce explicit partial/failure states without corrupting persisted records.
 
-**Exit criteria:** report outputs pass schema and grounding checks; unsupported assertions are rejected or clearly qualified.
+**PR D — Documentation and release verification**
+- Update architecture, development setup, project log, and roadmap.
+- Run backend lint/tests and frontend checks.
+- Verify migrations from a clean database and an end-to-end research run.
+- Record known limitations and test evidence in the PR.
 
-### Stage 5 — Product experience
-- React dashboard and research submission.
-- Run status/progress and failure states.
-- Company report, source explorer, and opportunity view.
-- Outreach editor and human approval workflow.
-- Research history and basic account/workspace experience.
+**M1 acceptance criteria**
+- Secure `main` remains the base; no unsafe loader is reintroduced.
+- Research runs persist with clear lifecycle states.
+- Sources are normalized and deduplicated.
+- Evidence is traceable to its source and extraction provenance.
+- Signals link to exact supporting evidence and are labelled as candidates.
+- Provider and page-fetch failures are bounded and observable.
+- Migrations work from an empty PostgreSQL database.
+- Unit and PostgreSQL integration tests cover normal, partial, and failed runs.
+- CI runs the relevant backend and frontend checks.
+- Docs describe actual behavior, not future promises.
 
-**Exit criteria:** a user can complete the MVP journey through the UI without using API docs or a database console.
+### M2 — Durable execution and agent orchestration
 
-### Stage 6 — Production hardening and release
-- Authentication, authorization, and tenant isolation.
-- Rate limiting, input limits, secret management, and security review.
-- LLM evaluation dataset and regression thresholds.
-- Observability, structured logs, traces, and operational runbook.
-- Deployment, migrations, backups, and smoke tests.
+- Add Redis-backed job dispatch and independently running Python workers.
+- Implement typed LangGraph state and a single orchestrated research graph.
+- Add planner, plan-policy validation, parallel research, evidence extraction, verification, sufficiency checks, targeted follow-up, and synthesis nodes.
+- Persist graph checkpoints and execution events in PostgreSQL.
+- Add cancellation, idempotency, retries, recovery, and explicit budgets.
+- Stream persisted run events to clients using SSE.
 
-**Exit criteria:** deployed application passes smoke tests, security checks, and documented evaluation thresholds.
+**Exit criteria:** interrupted jobs recover safely; execution is bounded, inspectable, and reproducible.
 
-## Current priority
+### M3 — Intelligence and opportunity generation
 
-Only Stage 1 is in scope until its acceptance criteria are met. Do not start agent orchestration or build speculative infrastructure early.
+- Introduce atomic claims with support, contradiction, and verification status.
+- Add source corroboration, entity resolution, and uncertainty handling.
+- Generate company/market briefs and time-aware signal summaries.
+- Generate prioritized opportunity hypotheses with evidence, rationale, and confidence semantics.
+- Draft relevant outreach for human review only.
+- Validate structured outputs and reject or qualify unsupported assertions.
 
-## Change-control rules
+**Exit criteria:** every material report claim is traceable; fact, candidate signal, and inference are distinct.
 
-A scope change must be recorded in `docs/PROJECT_LOG.md` with:
-- Date
-- Proposed change
-- Reason / evidence
-- Impact on scope, risk, and schedule
-- Decision (accepted, deferred, rejected)
-- Updated acceptance criteria, if applicable
+### M4 — Next.js product application
 
-Reorder or split work when evidence justifies it, but preserve the product objective and explicit stage exit criteria.
+Replace the current Vite placeholder with a Next.js App Router application.
 
-## Progress
+- Build the premium Intelligence Command Center.
+- Build Research Workspace and research history.
+- Build Agent Control Room driven by real execution events.
+- Build Evidence Explorer and source provenance views.
+- Build Signal Intelligence, Opportunity Intelligence, and Reports.
+- Add responsive layouts, accessible components, useful empty/loading/error states, and real charts.
+- Use React Flow for real agent graph state and Recharts for actual metrics.
 
-| Stage | Status | Exit criteria |
-|---|---|---|
-| 1. Foundation | In progress | Not yet verified locally |
-| 2. Research engine | Not started | — |
-| 3. Autonomous agent | Not started | — |
-| 4. Intelligence generation | Not started | — |
-| 5. Product experience | Not started | — |
-| 6. Production hardening | Not started | — |
+**Exit criteria:** a user can complete the core research-to-report workflow from the UI without API docs or database access.
+
+### M5 — Evaluation and observability
+
+- Add a versioned evaluation dataset for research quality, evidence grounding, signal extraction, opportunity relevance, and abstention.
+- Add deterministic graders and model-based evaluation where appropriate.
+- Track model/prompt/tool/graph versions, latency, token usage, estimated cost, retries, and failure rates.
+- Integrate OpenTelemetry and LangSmith tracing.
+- Add regression thresholds and CI evaluation gates for stable cases.
+
+**Exit criteria:** quality regressions are measurable and visible; run traces explain behavior and cost.
+
+### M6 — Multi-tenant security and production release
+
+- Implement authentication, authorization, workspace membership, and tenant isolation.
+- Add rate limits, request-size limits, secret management, audit trails, and retention policies.
+- Harden web retrieval egress and provider boundaries.
+- Add backups, migration/release procedures, health checks, monitoring, and operational runbooks.
+- Deploy web, API, worker, PostgreSQL, and Redis using a simple managed topology.
+- Complete security review, evaluation gates, and production smoke tests.
+
+**Exit criteria:** release candidate passes tenant-isolation tests, security checks, evaluation thresholds, and deployment smoke tests.
+
+## Current repository reality
+
+- `main` currently contains the secure Stage 1 foundation, not the research engine or signal extraction.
+- PR #10 is merged.
+- PR #8 (`feature/research-engine`) and PR #9 (`feature/signal-extraction`) are historical, unmerged, and based on pre-security-cleanup code.
+- Their useful research/signal work must be ported selectively to a new branch from current `main`.
+- The current frontend is Vite + React. The target frontend is Next.js; migration is scheduled in M4, not silently assumed to exist now.
 
 ## Definition of done for every PR
 
-- Scope matches an issue and the current stage.
+- Scope matches the active milestone.
+- Branch starts from current secure `main` (or the explicitly documented predecessor PR).
+- No secrets, generated artifacts, remote code loaders, or unrelated changes.
 - Tests and relevant quality checks pass.
-- Configuration and failure paths are documented.
-- No secrets, generated artifacts, or unrelated changes.
-- PR explains behavior, verification commands, and remaining limitations.
-- User has verified locally before merge.
+- Migrations and configuration are documented.
+- Security boundaries and failure paths are tested.
+- PR describes behavior, verification commands, and known limitations.
+- User verifies locally before merge.
 
-## GitHub execution tracker
+## Progress tracker
 
-- [Stage 1 — Project foundation](https://github.com/yosefMuluneh/revsignal/issues/1)
-- [Stage 2 — Research engine](https://github.com/yosefMuluneh/revsignal/issues/2)
-- [Stage 3 — Bounded LangGraph agent](https://github.com/yosefMuluneh/revsignal/issues/3)
-- [Stage 4 — Intelligence generation](https://github.com/yosefMuluneh/revsignal/issues/4)
-- [Stage 5 — Product experience](https://github.com/yosefMuluneh/revsignal/issues/5)
-- [Stage 6 — Production hardening and release](https://github.com/yosefMuluneh/revsignal/issues/6)
+| Milestone | Status |
+|---|---|
+| M0 — Security recovery | Complete; follow-up audit remains |
+| M1 — Research and signal foundation | Next |
+| M2 — Durable agent execution | Planned |
+| M3 — Intelligence and opportunities | Planned |
+| M4 — Next.js product application | Planned |
+| M5 — Evaluation and observability | Planned |
+| M6 — Multi-tenant security and release | Planned |
 
-Use issues for task-level progress and discussion; this roadmap remains the canonical scope and stage-exit reference.
+## GitHub issue tracker
+
+- [M0 security follow-up](https://github.com/yosefMuluneh/revsignal/issues)
+- [Stage 1 foundation](https://github.com/yosefMuluneh/revsignal/issues/1)
+- [Research engine](https://github.com/yosefMuluneh/revsignal/issues/2)
+- [Bounded LangGraph agent](https://github.com/yosefMuluneh/revsignal/issues/3)
+- [Intelligence generation](https://github.com/yosefMuluneh/revsignal/issues/4)
+- [Product experience](https://github.com/yosefMuluneh/revsignal/issues/5)
+- [Production hardening](https://github.com/yosefMuluneh/revsignal/issues/6)
