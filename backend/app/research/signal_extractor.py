@@ -113,9 +113,7 @@ _SENTENCE_PATTERN = re.compile(
     r"\s+[A-Z][A-Za-z ,]{2,}\s+—\s+[A-Z][a-z]+\s+\d{1,2},\s+\d{4}\s+—\s+|"
     r"\s*;\s*|$)"
 )
-_TRUNCATED_END_PATTERN = re.compile(
-    r"""(?:\.{3,}|…|\[\s*\.\s*\.\s*\.\s*\])(?:["'”’）)\]]*)\s*$"""
-)
+_TRUNCATED_END_PATTERN = re.compile(r"""(?:\.{3,}|…|\[\s*\.\s*\.\s*\.\s*\])(?:["'”’）)\]]*)\s*$""")
 _NON_EVENT_PREFIX = re.compile(
     r"^(?:hi community[,! ]|try this|read more|learn more|open the |open a |navigate to |"
     r"click |select the |go to |expand (?:the full|detailed) |"
@@ -149,9 +147,7 @@ _EVENT_ACTION = re.compile(
 )
 
 
-def classify_source_authority(
-    company_domain: str | None, source_domain: str | None
-) -> str:
+def classify_source_authority(company_domain: str | None, source_domain: str | None) -> str:
     """Classify domain ownership only; this is not a truthfulness or quality rating."""
     if not source_domain:
         return "unknown"
@@ -189,13 +185,20 @@ def _is_non_event(sentence: str) -> bool:
     ):
         return True
     # Headings and date-only release-note labels are not business events.
-    if re.match(r"^(?:about\s+|december\s+\d{1,2},?\s+20\d{2}|"
-                r"january\s+\d{1,2},?\s+20\d{2})", normalized, re.I):
+    if re.match(
+        r"^(?:about\s+|december\s+\d{1,2},?\s+20\d{2}|"
+        r"january\s+\d{1,2},?\s+20\d{2})",
+        normalized,
+        re.I,
+    ):
         return True
     # Product-launch wording must refer to an actual capability or offering, not a
     # newly formed department, company, team, or other organization.
-    if re.search(r"\bnewly launched\b.{0,50}\b(?:company|team|division|organization)\b",
-                 normalized, re.I):
+    if re.search(
+        r"\bnewly launched\b.{0,50}\b(?:company|team|division|organization)\b",
+        normalized,
+        re.I,
+    ):
         return True
     return False
 
@@ -231,8 +234,12 @@ def _polarity(sentence: str, category: str) -> str:
     # Announcements and agreements are not inherently positive. Require an
     # observable rollout, adoption, deployment, growth, or performance outcome.
     if category == "partnership":
-        if re.search(r"\b(expand(?:ed|s|ing)?|extend(?:ed|s|ing)?|"
-                     r"renew(?:ed|s|ing)?|deepen(?:ed|s|ing)?)\b", sentence, re.I):
+        if re.search(
+            r"\b(expand(?:ed|s|ing)?|extend(?:ed|s|ing)?|"
+            r"renew(?:ed|s|ing)?|deepen(?:ed|s|ing)?)\b",
+            sentence,
+            re.I,
+        ):
             return "positive"
         return "neutral"
     if _POSITIVE_PATTERN.search(sentence):
