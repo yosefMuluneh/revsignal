@@ -35,6 +35,7 @@ class FakeProvider:
             raise SearchProviderError("provider unavailable")
         return list(self.results or [])[:limit]
 
+
 @pytest.fixture
 def db_session():
     engine = create_engine(
@@ -53,12 +54,14 @@ def db_session():
         yield session
     engine.dispose()
 
+
 def request() -> ResearchRequest:
     return ResearchRequest(
         company_name="Example Inc",
         domain="example.com",
         objective="recent product launches and expansion signals",
     )
+
 
 def settings(**overrides) -> Settings:
     values = {
@@ -69,6 +72,7 @@ def settings(**overrides) -> Settings:
     values.update(overrides)
     return Settings(**values)
 
+
 def result(url="https://news.example.org/example-launch") -> SourceResult:
     return SourceResult(
         url=url,
@@ -76,6 +80,7 @@ def result(url="https://news.example.org/example-launch") -> SourceResult:
         snippet="Example Inc announced a new product launch for enterprise customers.",
         published_at="Dec 10, 2026",
     )
+
 
 def test_research_persists_deduplicated_sources_and_source_linked_evidence(
     db_session: Session,
@@ -98,6 +103,7 @@ def test_research_persists_deduplicated_sources_and_source_linked_evidence(
     assert evidence[0].source_id == run.sources[0].source_id
     assert evidence[0].evidence_text == run.sources[0].snippet
 
+
 def test_empty_successful_search_is_no_results(db_session: Session) -> None:
     run = execute_research(db_session, request(), FakeProvider(), settings())
 
@@ -105,6 +111,7 @@ def test_empty_successful_search_is_no_results(db_session: Session) -> None:
     assert run.error_message is None
     assert run.sources == []
     assert run.evidence == []
+
 
 def test_partial_provider_failure_preserves_successful_results(db_session: Session) -> None:
     provider = FakeProvider(results=[result()], fail_calls={2})
@@ -116,6 +123,7 @@ def test_partial_provider_failure_preserves_successful_results(db_session: Sessi
     assert len(run.sources) == 1
     assert len(run.evidence) == 1
 
+
 def test_all_provider_queries_failing_marks_run_failed(db_session: Session) -> None:
     provider = FakeProvider(fail_calls={1, 2, 3, 4})
 
@@ -125,6 +133,7 @@ def test_all_provider_queries_failing_marks_run_failed(db_session: Session) -> N
     assert run.completed_at is not None
     assert run.sources == []
     assert run.evidence == []
+
 
 def test_article_fetch_failure_does_not_discard_snippet_evidence(
     db_session: Session, monkeypatch: pytest.MonkeyPatch
@@ -150,6 +159,7 @@ def test_article_fetch_failure_does_not_discard_snippet_evidence(
     assert run.sources[0].extraction_error_code == "http_status_403"
     assert len(run.evidence) == 1
     assert run.evidence[0].evidence_type == "search_snippet"
+
 
 def test_extracted_article_generates_evidence_linked_signals(
     db_session: Session, monkeypatch: pytest.MonkeyPatch
@@ -190,6 +200,7 @@ def test_extracted_article_generates_evidence_linked_signals(
             signal.evidence_quote
         )
         assert signal.source_id == evidence.source_id
+
 
 def test_signal_database_constraints_reject_invalid_confidence(db_session: Session) -> None:
     run = ResearchRun(
@@ -238,6 +249,7 @@ def test_signal_database_constraints_reject_invalid_confidence(db_session: Sessi
     with pytest.raises(IntegrityError):
         db_session.commit()
     db_session.rollback()
+
 
 def test_signal_cannot_reference_evidence_from_another_run_or_source(
     db_session: Session,
