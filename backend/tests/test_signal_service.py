@@ -22,9 +22,7 @@ class OneResultProvider:
             SourceResult(
                 url="https://www.example.com/news/launch",
                 title="Example Inc announces new product launch",
-                snippet=(
-                    "Example Inc announced a new product launch for enterprise customers."
-                ),
+                snippet=("Example Inc announced a new product launch for enterprise customers."),
                 published_at="Dec 10, 2026",
             )
         ]
@@ -69,9 +67,7 @@ def test_research_persists_signals_linked_to_article_evidence(
         Settings(serper_api_key="test", research_max_queries=4),
     )
 
-    signals = db_session.scalars(
-        select(SignalRecord).where(SignalRecord.run_id == run.id)
-    ).all()
+    signals = db_session.scalars(select(SignalRecord).where(SignalRecord.run_id == run.id)).all()
     assert run.status == "completed"
     assert {signal.category for signal in signals} == {
         "product_launch",
