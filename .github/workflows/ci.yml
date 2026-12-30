@@ -54,6 +54,8 @@ jobs:
         run: |
           pip install pip-audit
           pip-audit --strict --skip-editable
+      - name: Validate history rewrite script
+        run: bash -n ../scripts/rewrite_unsafe_history.sh
 
   frontend:
     runs-on: ubuntu-latest
