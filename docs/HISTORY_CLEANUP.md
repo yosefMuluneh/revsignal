@@ -13,11 +13,15 @@ The recovery branch does not copy either mechanism. The old branch refs were res
 
 ## Historical execution finding
 
-PR #7's successful GitHub Actions run was 50032547800 on 2026-12-17. Its backend test imported app.main; the old app.main imported utils.session, invoking _bootstrap() at module import. That bootstrap attempted external retrieval and Node execution. Its broad exception handler suppresses errors, so the run does not prove whether the payload was retrieved or executed. Treat the runner and any developer environment that ran this code as potentially exposed.
+The unsafe loader is present in commit 8a2e371cb9bbaad128dbf4bcbe3ce5a09ec8e9d6 in current main ancestry. That commit is distinct from PR #7's recorded head 9379ebfe9565d91dd54ef2a3d8ff20eb4d934015 and recorded merge commit 829bac270aedd51af88f5e41ef2acae5d18353d6; those PR #7 trees do not contain the loader. The reason for the divergent commit in main history is not established.
 
-The same CI run executed the old Vite config during the frontend build. The workflow did not explicitly inject AUTH_API_KEY; successful frontend remote evaluation is not established.
+The inspected CI runs do not establish remote payload execution:
+- PR #7's successful CI run 50032547800 used the clean PR head, not the unsafe 8a2e commit.
+- The main push run 51788641956 on 8a2e failed backend Ruff before pytest, so the backend import-time loader was not invoked by that run.
+- The frontend build loaded the unsafe Vite config, emitted a direct-eval warning, then failed at atob() with InvalidCharacterError before remote fetch/eval.
+- PR #8 and #9 CI runs also failed backend lint before tests and frontend build at atob().
 
-The tracked root .env placeholder was reported by PR #10 as empty. That does not rule out credentials in local .env files, other CI contexts, or environment variables.
+Therefore, remote payload execution is unproven, not confirmed. Local/deployment execution remains unknown. The tracked root .env placeholder was reported by PR #10 as empty; that does not rule out local .env files, other CI contexts, or environment variables.
 
 ## Preconditions
 
