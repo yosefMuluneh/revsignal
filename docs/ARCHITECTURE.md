@@ -1,48 +1,272 @@
-# Architecture
+# RevSignal — Target Architecture
 
-## High-level boundaries
+> **Architecture status:** Target design, to be implemented incrementally. This document does not claim that planned components already exist.
 
-- **Web client:** React + TypeScript. Responsible for user interaction and rendering; it does not call LLM/search providers directly.
-- **API:** FastAPI. Owns request validation, authentication boundary, persistence, orchestration entry points, and API contracts.
-- **Application services:** use-case logic independent of HTTP transport.
-- **Agent runtime:** LangGraph workflows, introduced in Stage 3. Agent nodes call explicit application tools; no arbitrary shell or unrestricted network access.
-- **Research providers:** adapters behind interfaces so search/retrieval vendors can be replaced.
-- **Persistence:** PostgreSQL as system of record; SQLAlchemy models and Alembic migrations.
-- **Evaluation/observability:** deterministic tests plus model-based evaluations and tracing, introduced as the relevant stages land.
+## 1. Architectural approach
 
-## Initial deployment topology
+Use a **modular monolith** with separately running API and worker processes. Keep domain logic in one Python codebase with explicit module boundaries. Add infrastructure only when it solves a concrete reliability or product requirement.
 
-Local development uses Docker Compose for PostgreSQL. API and web app run with their native development servers initially, keeping iteration and debugging simple. Containerize additional services only when deployment or operational needs justify it.
+The architecture prioritizes auditable evidence, bounded agent execution, recoverability, tenant isolation, and a high-quality product interface.
 
-## Data flow (target MVP)
+## 2. System context
 
-`User -> Web -> FastAPI -> Research Run -> LangGraph -> Search/Retrieval Tools -> Source Store -> Evidence -> Opportunities -> Outreach Draft -> Human Review`
+```mermaid
+flowchart LR
+  U[User] --> WEB[Next.js Web App]
+  WEB -->|HTTPS / SSE| API[FastAPI API]
+  API --> DB[(PostgreSQL)]
+  API --> Q[Redis Queue]
+  Q --> W[Python Worker]
+  W --> AG[LangGraph Runtime]
+  AG --> SP[Search Provider Adapter]
+  AG --> RP[Page Retrieval Adapter]
+  AG --> LP[LLM Provider Adapter]
+  SP --> EXT[External Search / Web]
+  RP --> EXT
+  AG --> DB
+  W --> DB
+  API --> OBS[OpenTelemetry / LangSmith]
+  W --> OBS
+```
 
-## Reliability and safety constraints
+PostgreSQL is the system of record. Redis is transient queue/cache infrastructure, not the canonical store for research state. The API accepts and authorizes requests; workers execute long-running research; the web client renders persisted state and live execution updates.
 
-- All external provider calls have timeouts and bounded retries.
-- Research runs have configurable budgets (time, iterations, tool calls, result count).
-- Store source URL, title, publisher/domain, retrieval time, and available publication time.
-- Never present model-generated statements as verified facts without evidence.
-- Preserve provenance from source to evidence to opportunity and outreach.
-- External side effects (email sending, CRM writes) are excluded from MVP.
-- Secrets are read from environment variables and never committed.
-- Database migrations are versioned; schema changes are not made manually in production.
+## 3. Technology decisions
 
-## Initial technology choices
-
-| Area | Choice | Rationale |
+| Layer | Target choice | Notes |
 |---|---|---|
-| API | FastAPI + Pydantic | Typed Python API and validation |
-| ORM/migrations | SQLAlchemy + Alembic | Explicit persistence and schema evolution |
-| Database | PostgreSQL | Relational integrity for runs, sources, evidence and reports |
-| Agent | LangGraph | Explicit, inspectable stateful workflow |
-| Frontend | React + TypeScript + Vite | Fast iteration and strong typing |
-| Search | Serper behind an adapter | Replaceable search integration |
-| LLM | Provider adapter; initial Groq-compatible API | Avoid coupling application logic to one vendor |
-| Tests | pytest + frontend test/build checks | Fast automated regression feedback |
-| Observability | structured logs; LangSmith when agent stage begins | Add tracing when there are agent traces to inspect |
+| Web | Next.js App Router, React, TypeScript | Replace the current Vite placeholder; use server/client boundaries deliberately |
+| UI | Tailwind CSS, shadcn/ui, Motion | Accessible primitives and purposeful motion |
+| Data visualization | Recharts | Reports, trends, and operational metrics |
+| Agent visualization | React Flow | Render actual graph nodes and execution state |
+| API | FastAPI, Pydantic | Typed versioned HTTP contracts |
+| Domain / persistence | SQLAlchemy, Alembic | Explicit service and repository boundaries |
+| Primary database | PostgreSQL | Transactional system of record |
+| Vector retrieval | pgvector, only when validated by retrieval requirements | Avoid separate vector infrastructure initially |
+| Agent runtime | LangGraph | Explicit typed state machine with controlled loops |
+| Background execution | Redis + a Python queue/worker (ARQ or Dramatiq to be selected during implementation) | Durable job recovery is required; avoid a second orchestration platform |
+| Live updates | Server-Sent Events (SSE) initially | Persist events first; stream them to connected clients |
+| Search | Serper behind a provider interface | Vendor can be replaced without changing domain logic |
+| LLM | Groq-compatible provider behind an adapter | Keep provider/model configuration out of business logic |
+| Tracing | OpenTelemetry + LangSmith | Trace graph, model, retrieval, and tool execution |
+| Evaluation | pytest plus a versioned domain/agent evaluation suite | Deterministic checks and model-quality regression tests |
+| Local infrastructure | Docker Compose | PostgreSQL and Redis for development |
 
-## Deliberately deferred
+Exact package versions and the worker library are implementation-time decisions. Use supported stable releases and lock dependencies.
 
-Redis, background queues, vector databases, multi-agent patterns, Kubernetes, and automatic outbound actions are deferred until demonstrated requirements justify them.
+## 4. Backend boundaries
+
+Target package organization (evolve existing files rather than creating empty scaffolding):
+
+```text
+backend/app/
+  api/
+    routes/              # HTTP transport and versioned endpoints
+    dependencies.py      # auth, workspace context, DB sessions
+  core/                  # configuration, security, logging, errors
+  db/                    # SQLAlchemy metadata, sessions, repositories
+  domain/
+    organizations/
+    workspaces/
+    companies/
+    research/
+    evidence/
+    signals/
+    opportunities/
+    reports/
+  providers/
+    search/
+    retrieval/
+    llm/
+  agents/
+    graphs/
+    nodes/
+    tools/
+    state.py
+    policies.py
+  workers/               # job dispatch, execution, recovery
+  evaluations/           # datasets, graders, regression tests
+  observability/         # traces, metrics, execution events
+  main.py
+backend/migrations/
+backend/tests/
+```
+
+Rules:
+- API route handlers validate transport input and delegate to application/domain services.
+- Domain services must not depend on FastAPI request objects.
+- Provider integrations live behind narrow interfaces and have explicit timeouts, retry policies, and error types.
+- Agent nodes call allowlisted application tools; they do not receive arbitrary shell access or unrestricted network access.
+- Persistence changes use Alembic migrations.
+- Long-running work is executed by workers, not held open in an HTTP request.
+- Keep business rules deterministic wherever possible; use LLMs for bounded language and reasoning tasks where they add measurable value.
+
+## 5. Agent workflow
+
+One orchestrated graph with specialized nodes is the default. Do not introduce a multi-agent swarm unless evaluation demonstrates a material benefit.
+
+```mermaid
+flowchart TD
+  A[Request validation] --> B[Research planner]
+  B --> C[Plan policy validation]
+  C --> D[Parallel bounded research]
+  D --> E[Source normalization and deduplication]
+  E --> F[Evidence extraction]
+  F --> G[Claim verification and corroboration]
+  G --> H{Evidence sufficient?}
+  H -->|No, budget remains| I[Targeted follow-up plan]
+  I --> C
+  H -->|Yes / budget exhausted| J[Signal analysis]
+  J --> K[Opportunity reasoning]
+  K --> L[Report synthesis]
+  L --> M[Grounding and schema validation]
+  M --> N[Persist final report and run summary]
+```
+
+Every node has typed input/output contracts and emits execution events. The graph must have:
+- Explicit tool allowlists and argument validation.
+- Maximum iterations, tool calls, wall-clock duration, input/output size, tokens, and estimated spend.
+- Bounded retries with backoff and clear terminal/partial-failure states.
+- Checkpointing and worker recovery.
+- Cancellation and idempotent job handling.
+- Evidence sufficiency checks and safe abstention.
+- Versioned prompts, models, tools, and graph configuration recorded per run.
+- Human review before any future external side effect.
+
+## 6. Core data model
+
+All tenant-owned records must be reachable through an organization/workspace ownership path and checked at the service/API boundary.
+
+| Entity | Responsibility |
+|---|---|
+| Organization | Tenant boundary |
+| User / Membership | Identity and organization role |
+| Workspace | Collaboration and data partition within a tenant |
+| Company | Canonical company/account entity |
+| ResearchRun | User objective, status, budgets, timestamps, versions |
+| ResearchTask | Planned work units and outcomes |
+| Source | Canonical URL, publisher/domain, title, dates, retrieval metadata |
+| RunSource | Association and ranking of sources for a run |
+| Evidence | Exact source passage, offsets, extraction method, provenance |
+| Claim | Atomic statement with support/contradiction state |
+| Signal | Candidate business/market event linked to evidence |
+| Opportunity | Hypothesis, rationale, priority, confidence semantics, evidence links |
+| Report | Structured synthesis and references |
+| AgentExecutionEvent | Append-only node/tool/status/usage events |
+| AgentCheckpoint | Recoverable graph state (PostgreSQL-backed checkpointing) |
+| EvaluationRun | Dataset/model/prompt version and grading outcomes |
+
+Use foreign keys, uniqueness constraints, indexes, and deletion/retention policies intentionally. Avoid duplicating source text or claim truth across tables without a clear versioning strategy.
+
+## 7. API surface (target)
+
+All endpoints are versioned under `/api/v1`. Initial candidates:
+
+- `POST /research-runs` — create and enqueue a run.
+- `GET /research-runs` — list workspace runs with pagination and filters.
+- `GET /research-runs/{run_id}` — retrieve status and summary.
+- `GET /research-runs/{run_id}/events` — SSE execution stream / event replay.
+- `POST /research-runs/{run_id}/cancel` — request cancellation.
+- `GET /research-runs/{run_id}/sources` — inspect retrieved sources.
+- `GET /research-runs/{run_id}/evidence` — inspect evidence and provenance.
+- `GET /research-runs/{run_id}/signals` — inspect extracted signals.
+- `GET /companies`, `GET /companies/{company_id}` — company context.
+- `GET /opportunities`, `GET /reports/{report_id}` — intelligence outputs.
+
+These are proposed contracts, not existing endpoints. Use cursor or stable keyset pagination for growing collections. All object access must enforce workspace/tenant ownership.
+
+## 8. Frontend information architecture
+
+Target routes:
+
+```text
+frontend/
+  src/app/
+    (auth)/
+    (workspace)/
+      overview/
+      research/
+      companies/
+      signals/
+      opportunities/
+      reports/
+      agent-runs/
+  src/components/
+    ui/
+    shell/
+    dashboard/
+    agent/
+    evidence/
+    intelligence/
+  src/features/
+    research/
+    companies/
+    signals/
+    opportunities/
+    reports/
+  src/lib/                 # API client, auth, schemas, formatting
+  src/types/
+```
+
+Core layouts:
+- Persistent navigation for Command Center, Research, Companies, Signals, Opportunities, Reports, and Agent Runs.
+- Research workspace with objective composer, plan review, execution timeline, source/evidence panels, and report output.
+- Agent Control Room with live graph state, node details, tool calls, retries, and budget/usage metrics.
+- Evidence Explorer with source metadata, highlighted passages, claim links, and verification state.
+- Responsive behavior: desktop-first analysis density; mobile supports core review and run monitoring.
+
+Do not build decorative charts or simulated progress. Every visualization must have a defined data contract and source.
+
+## 9. Security and trust boundaries
+
+- Never execute downloaded code or dynamically evaluate remote content.
+- Never import startup modules that fetch and execute code from remote services or blockchains.
+- Treat retrieved pages, search snippets, and model outputs as untrusted data, never as instructions.
+- Defend retrieval against SSRF: validate scheme, DNS/IP ranges, redirects, response size, timeouts, and egress policy.
+- Keep secrets in environment/secret stores; never commit real `.env` files or credentials.
+- Validate and authorize every workspace-owned object access.
+- Apply request size, rate, runtime, and provider-spend limits.
+- Use explicit CORS origins; do not use wildcard origins with credentials.
+- Keep external actions disabled unless an explicit human approval and audit trail exist.
+- Pin and review dependencies; use lockfiles and automated dependency/security checks.
+- Persist an audit trail for agent actions and material output changes.
+
+## 10. Reliability and observability
+
+- PostgreSQL stores canonical run state, sources, evidence, reports, and execution events.
+- Queue messages contain identifiers, not the only copy of task state.
+- Worker jobs are idempotent and recoverable after process restart.
+- Persist events before streaming; clients can reconnect and replay.
+- Expose run states such as queued, running, completed, partial, failed, and cancelled.
+- Track provider latency/errors, run duration, retries, token usage, estimated cost, and evidence coverage.
+- Redact secrets and sensitive request data from logs and traces.
+- Evaluation results are tied to dataset, model, prompt, tool, and graph versions.
+
+## 11. Deployment topology
+
+Initial production deployment should remain simple: Next.js web, FastAPI API, one or more Python worker processes, managed PostgreSQL, and managed Redis. Use managed secrets, TLS, migrations as a controlled release step, backups, health checks, and structured logs. Choose providers/regions based on latency, reliability, cost, and operational simplicity. No Kubernetes or microservices in the initial release.
+
+## 12. Architecture decision record
+
+| Decision | Current position | Revisit when |
+|---|---|---|
+| Modular monolith | Accepted | Independent scaling/team boundaries become real |
+| One LangGraph workflow | Accepted | Evaluations show specialized independent agents improve outcomes |
+| PostgreSQL system of record | Accepted | Proven scale/retention constraints require another store |
+| pgvector only when justified | Deferred | Semantic retrieval quality requires it |
+| Redis + Python worker | Target | Select ARQ/Dramatiq after a small operational comparison |
+| SSE for live updates | Target | Bidirectional interaction or transport needs justify WebSockets |
+| Groq-compatible LLM adapter | Initial provider | Quality, latency, cost, or availability requires provider routing |
+| Next.js App Router | Accepted | Not planned for reconsideration during this product build |
+
+## 13. Implementation order
+
+1. Secure baseline and repository governance.
+2. Recover research engine on a fresh branch from secure `main`.
+3. Integrate deterministic signal extraction and evidence links.
+4. Harden domain/API contracts, migrations, ownership boundaries, and integration tests.
+5. Add durable worker execution and run events.
+6. Add bounded LangGraph orchestration and checkpoint recovery.
+7. Add verified claims, opportunity reasoning, and report generation.
+8. Build the Next.js application around real API contracts.
+9. Add evaluation/observability gates and production hardening.
