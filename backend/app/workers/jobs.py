@@ -1,0 +1,46 @@
+from datetime import UTC, datetime
+
+from sqlalchemy import select, update
+
+from app.core.config import get_settings
+from app.db.models import ResearchRun
+from app.db.session import SessionLocal
+from app.research.providers import SerperSearchProvider
+from app.research.service import execute_research_for_run
+
+
+def execute_research_job(run_id: str) -> None:
+    """RQ entrypoint. The database status transition is the idempotency gate."""
+    with SessionLocal() as db:
+        claimed_id = db.scalar(
+            update(ResearchRun)
+            .where(ResearchRun.id == run_id, ResearchRun.status.in_({"pending", "failed"}))
+            .values(status="running", error_message=None, completed_at=None)
+            .returning(ResearchRun.id)
+        )
+        db.commit()
+        if claimed_id is None:
+            current = db.scalar(select(ResearchRun.status).where(ResearchRun.id == run_id))
+            if current in {"running", "completed", "partial", "no_results"}:
+                return
+            if current is None:
+                raise RuntimeError("Queued research run no longer exists.")
+            raise RuntimeError(f"Research run cannot be claimed from state: {current}")
+
+        settings = get_settings()
+        execute_research_for_run(db, run_id, SerperSearchProvider(settings), settings)
+
+
+def mark_research_job_failed(job, connection, exc_type, exc_value, traceback) -> None:
+    """RQ terminal failure callback, called after its configured retries are exhausted."""
+    del connection, exc_type, traceback
+    run_id = getattr(job, "args", (None,))[0]
+    if not run_id:
+        return
+    with SessionLocal() as db:
+        run = db.get(ResearchRun, run_id)
+        if run is not None and run.status in {"pending", "running", "failed"}:
+            run.status = "failed"
+            run.error_message = "Research worker exhausted its retry attempts."
+            run.completed_at = datetime.now(UTC)
+            db.commit()

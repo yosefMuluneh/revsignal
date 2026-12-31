@@ -5,7 +5,14 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.config import Settings
-from app.db.models import EvidenceRecord, ResearchRun, ResearchRunSource, SignalRecord, Source
+from app.db.models import (
+    EvidenceRecord,
+    ResearchJobOutbox,
+    ResearchRun,
+    ResearchRunSource,
+    SignalRecord,
+    Source,
+)
 from app.research.article_fetcher import ArticleFetchResult, fetch_article
 from app.research.normalization import canonicalize_url, extract_domain
 from app.research.providers import SearchProvider, SearchProviderError
@@ -21,11 +28,8 @@ def _extract_run_signals(db: Session, run: ResearchRun) -> None:
         .where(EvidenceRecord.run_id == run.id)
         .options(selectinload(EvidenceRecord.source))
     ).all()
-    # Prefer article passages to snippets so a repeated sentence is retained once
-    # with the richer provenance and exact offsets from the full article.
     evidence_records.sort(key=lambda item: item.evidence_type != "article_text")
     seen_claims: set[tuple[str, str]] = set()
-
     for evidence in evidence_records:
         authority = classify_source_authority(run.domain, evidence.source.domain)
         for extracted in extract_signals(evidence.evidence_text, evidence.evidence_type):
@@ -67,18 +71,30 @@ def _load_run(db: Session, run_id: str) -> ResearchRun:
     return run
 
 
-def execute_research(
-    db: Session, request: ResearchRequest, provider: SearchProvider, settings: Settings
-) -> ResearchRun:
+def create_pending_research_run(db: Session, request: ResearchRequest) -> ResearchRun:
+    """Persist run and its outbox record atomically; Redis is deliberately not touched here."""
     run = ResearchRun(
         company_name=request.company_name.strip(),
         domain=request.domain,
         objective=request.objective.strip(),
-        status="running",
+        status="pending",
     )
     db.add(run)
+    db.flush()
+    db.add(ResearchJobOutbox(run_id=run.id))
     db.commit()
     db.refresh(run)
+    return run
+
+
+def execute_research_for_run(
+    db: Session, run_id: str, provider: SearchProvider, settings: Settings
+) -> ResearchRun:
+    run = db.get(ResearchRun, run_id)
+    if run is None:
+        raise RuntimeError("Research run does not exist.")
+    if run.status != "running":
+        raise RuntimeError(f"Research run must be claimed before execution (status={run.status}).")
 
     successful_queries = 0
     failed_queries = 0
@@ -87,7 +103,6 @@ def execute_research(
             run.company_name, run.domain, run.objective, settings.research_max_queries
         )
         candidates: dict[str, tuple[str, int, SourceResult, float]] = {}
-
         for query in queries:
             try:
                 results = provider.search(query, settings.research_results_per_query)
@@ -95,13 +110,9 @@ def execute_research(
             except SearchProviderError:
                 failed_queries += 1
                 continue
-
             for position, result in enumerate(results, start=1):
                 score = score_search_result(
-                    result,
-                    run.company_name,
-                    run.objective,
-                    company_domain=run.domain,
+                    result, run.company_name, run.objective, company_domain=run.domain
                 )
                 if score is None:
                     continue
@@ -121,7 +132,6 @@ def execute_research(
 
         retrieved_at = datetime.now(UTC)
         ranked = sorted(candidates.items(), key=lambda item: item[1][3], reverse=True)
-
         for source_index, (canonical_url, (query, position, result, score)) in enumerate(
             ranked, start=1
         ):
@@ -139,9 +149,6 @@ def execute_research(
                     provider_metadata={},
                 )
                 try:
-                    # Concurrent runs can discover the same canonical URL. Keep
-                    # the unique constraint as the arbiter and isolate the insert
-                    # in a savepoint so one collision cannot discard this run.
                     with db.begin_nested():
                         db.add(candidate_source)
                         db.flush()
@@ -189,8 +196,6 @@ def execute_research(
                         max_redirects=settings.research_article_max_redirects,
                     )
                 except Exception:
-                    # Extraction is optional: a parser/transport failure must not
-                    # discard valid search evidence or fail the whole research run.
                     extracted = ArticleFetchResult(
                         status="failed",
                         article_text=None,
@@ -237,19 +242,33 @@ def execute_research(
         db.commit()
     except SearchProviderError as exc:
         db.rollback()
-        run = db.get(ResearchRun, run.id)
+        run = db.get(ResearchRun, run_id)
         run.status = "failed"
-        # Do not expose provider response bodies or credentials in persisted errors.
         run.error_message = str(exc)[:240]
         run.completed_at = datetime.now(UTC)
         db.commit()
     except Exception:
         db.rollback()
-        run = db.get(ResearchRun, run.id)
+        run = db.get(ResearchRun, run_id)
         run.status = "failed"
         run.error_message = "Research failed due to an unexpected internal error."
         run.completed_at = datetime.now(UTC)
         db.commit()
         raise
+    return _load_run(db, run_id)
 
-    return _load_run(db, run.id)
+
+def execute_research(
+    db: Session, request: ResearchRequest, provider: SearchProvider, settings: Settings
+) -> ResearchRun:
+    """Synchronous service retained for deterministic service-level tests and internal callers."""
+    run = ResearchRun(
+        company_name=request.company_name.strip(),
+        domain=request.domain,
+        objective=request.objective.strip(),
+        status="running",
+    )
+    db.add(run)
+    db.commit()
+    db.refresh(run)
+    return execute_research_for_run(db, run.id, provider, settings)

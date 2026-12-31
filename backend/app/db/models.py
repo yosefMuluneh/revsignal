@@ -5,18 +5,8 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import (
-    JSON,
-    CheckConstraint,
-    DateTime,
-    Float,
-    ForeignKey,
-    ForeignKeyConstraint,
-    Index,
-    Integer,
-    String,
-    Text,
-    UniqueConstraint,
-    func,
+    JSON, CheckConstraint, DateTime, Float, ForeignKey, ForeignKeyConstraint,
+    Index, Integer, String, Text, UniqueConstraint, func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -56,6 +46,29 @@ class ResearchRun(Base):
     signals: Mapped[list[SignalRecord]] = relationship(
         back_populates="run", cascade="all, delete-orphan"
     )
+    outbox_job: Mapped[ResearchJobOutbox | None] = relationship(
+        back_populates="run", cascade="all, delete-orphan", uselist=False
+    )
+
+
+class ResearchJobOutbox(Base):
+    __tablename__ = "research_job_outbox"
+    __table_args__ = (
+        CheckConstraint("dispatch_attempts >= 0", name="ck_research_job_dispatch_attempts"),
+        Index("ix_research_job_outbox_pending", "dispatched_at", "created_at"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    run_id: Mapped[str] = mapped_column(
+        ForeignKey("research_runs.id", ondelete="CASCADE"), nullable=False, unique=True
+    )
+    dispatch_attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    last_dispatch_error: Mapped[str | None] = mapped_column(String(240))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    dispatched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    run: Mapped[ResearchRun] = relationship(back_populates="outbox_job")
 
 
 class Source(Base):
@@ -156,18 +169,12 @@ class SignalRecord(Base):
             "'capacity', 'investment', 'expansion', 'product_launch')",
             name="ck_signal_records_category",
         ),
-        CheckConstraint(
-            "polarity IN ('positive', 'negative', 'neutral')",
-            name="ck_signal_records_polarity",
-        ),
+        CheckConstraint("polarity IN ('positive', 'negative', 'neutral')", name="ck_signal_records_polarity"),
         CheckConstraint(
             "source_authority IN ('first_party', 'third_party', 'unknown')",
             name="ck_signal_records_source_authority",
         ),
-        CheckConstraint(
-            "confidence >= 0 AND confidence <= 1",
-            name="ck_signal_records_confidence",
-        ),
+        CheckConstraint("confidence >= 0 AND confidence <= 1", name="ck_signal_records_confidence"),
         CheckConstraint(
             "evidence_start >= 0 AND evidence_end > evidence_start",
             name="ck_signal_records_evidence_offsets",
