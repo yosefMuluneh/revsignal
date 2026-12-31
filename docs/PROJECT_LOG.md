@@ -1,5 +1,24 @@
 # Project Log and Decisions
 
+## 2026-12-31 — Research run discovery API
+
+**Change:** Added a lightweight research-run history endpoint at `GET /api/v1/research-runs/summary`. It supports status and company-name filters, bounded pagination, total-result metadata, and per-run source/evidence/signal counts. The endpoint returns run metadata only; it does not load or serialize evidence text, source records, or signal payloads.
+
+**Reason:** The existing collection endpoint returns complete research-run detail records. That is useful for inspection but inefficient for a history view as evidence volume grows. A separate summary contract preserves compatibility while giving the product UI an efficient discovery surface.
+
+**Implementation decisions:**
+- Keep the existing collection and detail endpoints unchanged.
+- Use correlated count subqueries so the summary query does not eager-load evidence, sources, or signals.
+- Keep pagination deterministic using `started_at` and the run ID as a tie-breaker.
+- Validate status values against the persisted run lifecycle.
+- Preserve the existing synchronous execution model; durable background execution remains an M2 concern.
+
+**Verification:** Added API tests for filtering, pagination, aggregate counts, lightweight response shape, empty results, and invalid statuses. Local test execution is pending; run the backend lint, format, and test commands before merge.
+
+**Decision:** Implementation is ready for local verification on `feature/research-run-discovery`. Do not merge until local checks pass.
+
+This is the durable record of project decisions and plan adjustments. Add newest entries at the top. Do not silently change the roadmap.
+
 ## 2026-12-30 — Research and signal recovery implementation
 
 **Change:** Selectively recovered the research engine and deterministic signal extractor on a new branch created from secure main. Added PostgreSQL migrations, source/evidence/signal persistence, research API endpoints, failure-state handling, and CI integration tests. Added dependency audits and a controlled history-rewrite script.
