@@ -1,5 +1,6 @@
 from types import SimpleNamespace
 
+from rq.exceptions import NoSuchJobError
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -36,12 +37,16 @@ def test_dispatcher_enqueues_stable_job_and_marks_outbox_dispatched(monkeypatch)
         def enqueue(self, func, queued_run_id, **kwargs):
             jobs[kwargs["job_id"]] = (func, queued_run_id, kwargs)
 
+    def fetch_existing_job(job_id, connection):
+        if job_id not in jobs:
+            raise NoSuchJobError(job_id)
+        return jobs[job_id]
+
     monkeypatch.setattr(dispatcher, "SessionLocal", factory)
     monkeypatch.setattr(dispatcher, "get_redis_connection", FakeConnection)
     monkeypatch.setattr(dispatcher, "get_research_queue", lambda _: FakeQueue())
     monkeypatch.setattr(
-        dispatcher, "Job",
-        SimpleNamespace(fetch=lambda job_id, connection: jobs[job_id]),
+        dispatcher, "Job", SimpleNamespace(fetch=fetch_existing_job)
     )
 
     assert dispatcher.dispatch_pending_jobs() == 1
@@ -55,7 +60,6 @@ def test_dispatcher_enqueues_stable_job_and_marks_outbox_dispatched(monkeypatch)
 
 def test_dispatcher_leaves_outbox_pending_when_redis_is_unavailable(monkeypatch) -> None:
     from redis.exceptions import ConnectionError
-    from rq.exceptions import NoSuchJobError
 
     engine, factory, run_id = _database()
 
