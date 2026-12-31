@@ -5,8 +5,18 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import (
-    JSON, CheckConstraint, DateTime, Float, ForeignKey, ForeignKeyConstraint,
-    Index, Integer, String, Text, UniqueConstraint, func,
+    JSON,
+    CheckConstraint,
+    DateTime,
+    Float,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -74,7 +84,7 @@ class ResearchJobOutbox(Base):
 class Source(Base):
     __tablename__ = "sources"
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
     canonical_url: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
     url: Mapped[str] = mapped_column(Text, nullable=False)
     title: Mapped[str | None] = mapped_column(Text)
@@ -133,7 +143,7 @@ class EvidenceRecord(Base):
         Index("ix_evidence_records_source_id", "source_id"),
     )
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
     run_id: Mapped[str] = mapped_column(
         ForeignKey("research_runs.id", ondelete="CASCADE"), nullable=False
     )
@@ -169,7 +179,9 @@ class SignalRecord(Base):
             "'capacity', 'investment', 'expansion', 'product_launch')",
             name="ck_signal_records_category",
         ),
-        CheckConstraint("polarity IN ('positive', 'negative', 'neutral')", name="ck_signal_records_polarity"),
+        CheckConstraint(
+            "polarity IN ('positive', 'negative', 'neutral')", name="ck_signal_records_polarity"
+        ),
         CheckConstraint(
             "source_authority IN ('first_party', 'third_party', 'unknown')",
             name="ck_signal_records_source_authority",
@@ -184,7 +196,7 @@ class SignalRecord(Base):
         Index("ix_signal_records_evidence_id", "evidence_id"),
     )
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
     run_id: Mapped[str] = mapped_column(
         ForeignKey("research_runs.id", ondelete="CASCADE"), nullable=False
     )
