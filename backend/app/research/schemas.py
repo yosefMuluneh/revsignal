@@ -107,12 +107,37 @@ class SignalResponse(BaseModel):
     extraction_method: str
 
 
+ResearchRunStatus = Literal["pending", "running", "completed", "partial", "no_results", "failed"]
+
+
+class ResearchRunSummaryResponse(BaseModel):
+    id: str
+    company_name: str
+    domain: str | None
+    objective: str
+    status: ResearchRunStatus
+    error_message: str | None
+    started_at: datetime
+    completed_at: datetime | None
+    source_count: int
+    evidence_count: int
+    signal_count: int
+
+
+class ResearchRunPageResponse(BaseModel):
+    items: list[ResearchRunSummaryResponse]
+    total: int
+    limit: int
+    offset: int
+    has_more: bool
+
+
 class ResearchRunResponse(BaseModel):
     id: str
     company_name: str
     domain: str | None
     objective: str
-    status: Literal["pending", "running", "completed", "partial", "no_results", "failed"]
+    status: ResearchRunStatus
     error_message: str | None
     started_at: datetime
     completed_at: datetime | None
