@@ -110,7 +110,10 @@ def list_research_run_summaries(
     if status is not None:
         filters.append(ResearchRun.status == status)
     if company_name is not None:
-        filters.append(ResearchRun.company_name.ilike(company_name.strip()))
+        normalized_company_name = company_name.strip()
+        if not normalized_company_name:
+            raise HTTPException(status_code=422, detail="Company name filter must not be blank.")
+        filters.append(ResearchRun.company_name.ilike(normalized_company_name))
 
     source_count = (
         select(func.count(ResearchRunSource.source_id))
