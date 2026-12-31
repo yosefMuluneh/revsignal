@@ -1,12 +1,17 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.config import get_settings
-from app.db.models import ResearchRun, ResearchRunSource
+from app.db.models import EvidenceRecord, ResearchRun, ResearchRunSource, SignalRecord
 from app.db.session import get_db
 from app.research.providers import SerperSearchProvider
-from app.research.schemas import ResearchRequest, ResearchRunResponse
+from app.research.schemas import (
+    ResearchRequest,
+    ResearchRunPageResponse,
+    ResearchRunResponse,
+    ResearchRunStatus,
+)
 from app.research.service import execute_research
 
 router = APIRouter(prefix="/api/v1/research-runs", tags=["research"])
@@ -90,6 +95,77 @@ def create_research_run(request: ResearchRequest, db: Session = Depends(get_db))
     settings = get_settings()
     run = execute_research(db, request, SerperSearchProvider(settings), settings)
     return to_response(run)
+
+
+@router.get("/summary", response_model=ResearchRunPageResponse)
+def list_research_run_summaries(
+    status: ResearchRunStatus | None = None,
+    company_name: str | None = Query(default=None, min_length=2, max_length=200),
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Return a lightweight, filterable research history without loading evidence bodies."""
+    filters = []
+    if status is not None:
+        filters.append(ResearchRun.status == status)
+    if company_name is not None:
+        normalized_company_name = company_name.strip()
+        if not normalized_company_name:
+            raise HTTPException(status_code=422, detail="Company name filter must not be blank.")
+        filters.append(ResearchRun.company_name.ilike(normalized_company_name))
+
+    source_count = (
+        select(func.count(ResearchRunSource.source_id))
+        .where(ResearchRunSource.run_id == ResearchRun.id)
+        .correlate(ResearchRun)
+        .scalar_subquery()
+    )
+    evidence_count = (
+        select(func.count(EvidenceRecord.id))
+        .where(EvidenceRecord.run_id == ResearchRun.id)
+        .correlate(ResearchRun)
+        .scalar_subquery()
+    )
+    signal_count = (
+        select(func.count(SignalRecord.id))
+        .where(SignalRecord.run_id == ResearchRun.id)
+        .correlate(ResearchRun)
+        .scalar_subquery()
+    )
+
+    statement = (
+        select(ResearchRun, source_count, evidence_count, signal_count)
+        .where(*filters)
+        .order_by(ResearchRun.started_at.desc(), ResearchRun.id.desc())
+        .limit(limit)
+        .offset(offset)
+    )
+    total = db.scalar(select(func.count(ResearchRun.id)).where(*filters)) or 0
+    rows = db.execute(statement).all()
+    items = [
+        {
+            "id": run.id,
+            "company_name": run.company_name,
+            "domain": run.domain,
+            "objective": run.objective,
+            "status": run.status,
+            "error_message": run.error_message,
+            "started_at": run.started_at,
+            "completed_at": run.completed_at,
+            "source_count": sources,
+            "evidence_count": evidence,
+            "signal_count": signals,
+        }
+        for run, sources, evidence, signals in rows
+    ]
+    return {
+        "items": items,
+        "total": total,
+        "limit": limit,
+        "offset": offset,
+        "has_more": offset + len(items) < total,
+    }
 
 
 @router.get("", response_model=list[ResearchRunResponse])
