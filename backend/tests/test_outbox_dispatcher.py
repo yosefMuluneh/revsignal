@@ -36,6 +36,7 @@ def test_dispatcher_enqueues_stable_job_and_marks_outbox_dispatched(monkeypatch)
         def enqueue(self, func, queued_run_id, **kwargs):
             jobs[kwargs["job_id"]] = (func, queued_run_id, kwargs)
 
+    monkeypatch.setattr(dispatcher, "SessionLocal", factory)
     monkeypatch.setattr(dispatcher, "get_redis_connection", FakeConnection)
     monkeypatch.setattr(dispatcher, "get_research_queue", lambda _: FakeQueue())
     monkeypatch.setattr(
@@ -69,6 +70,7 @@ def test_dispatcher_leaves_outbox_pending_when_redis_is_unavailable(monkeypatch)
     def missing_job(*args, **kwargs):
         raise NoSuchJobError("missing")
 
+    monkeypatch.setattr(dispatcher, "SessionLocal", factory)
     monkeypatch.setattr(dispatcher, "get_redis_connection", FakeConnection)
     monkeypatch.setattr(dispatcher, "get_research_queue", lambda _: FakeQueue())
     monkeypatch.setattr(dispatcher, "Job", SimpleNamespace(fetch=missing_job))

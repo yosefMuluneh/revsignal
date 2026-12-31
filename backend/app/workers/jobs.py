@@ -28,12 +28,14 @@ def execute_research_job(run_id: str) -> None:
             raise RuntimeError(f"Research run cannot be claimed from state: {current}")
 
         settings = get_settings()
-        execute_research_for_run(db, run_id, SerperSearchProvider(settings), settings)
+        run = execute_research_for_run(db, run_id, SerperSearchProvider(settings), settings)
+        if run.status == "failed":
+            raise RuntimeError("Research provider failed; the queue will retry this run.")
 
 
 def mark_research_job_failed(job, connection, exc_type, exc_value, traceback) -> None:
     """RQ terminal failure callback, called after its configured retries are exhausted."""
-    del connection, exc_type, traceback
+    del connection, exc_type, traceback, exc_value
     run_id = getattr(job, "args", (None,))[0]
     if not run_id:
         return
