@@ -6,7 +6,6 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.api.routes import research as research_routes
 from app.db.base import Base
 from app.db.models import ResearchJobOutbox
 from app.db.session import get_db
@@ -37,8 +36,11 @@ def api_client(monkeypatch: pytest.MonkeyPatch) -> Generator[TestClient, None, N
 def create_run(client: TestClient) -> dict:
     response = client.post(
         "/api/v1/research-runs",
-        json={"company_name": "Example Inc", "domain": "example.com",
-              "objective": "recent product launches"},
+        json={
+            "company_name": "Example Inc",
+            "domain": "example.com",
+            "objective": "recent product launches",
+        },
     )
     assert response.status_code == 202
     assert response.headers["location"].endswith(response.json()["id"])
@@ -70,14 +72,21 @@ def test_research_run_summary_filters_and_paginates_pending_runs(api_client: Tes
     assert payload["items"][0]["id"] in {first["id"], second["id"]}
     next_page = api_client.get(
         "/api/v1/research-runs/summary",
-        params={"status": "pending", "company_name": "Example Inc", "limit": 1, "offset": 1},
+        params={
+            "status": "pending",
+            "company_name": "Example Inc",
+            "limit": 1,
+            "offset": 1,
+        },
     )
     assert next_page.status_code == 200
     assert next_page.json()["has_more"] is False
     assert next_page.json()["items"][0]["id"] != payload["items"][0]["id"]
 
 
-def test_research_run_summary_returns_empty_page_for_non_matching_company(api_client: TestClient) -> None:
+def test_research_run_summary_returns_empty_page_for_non_matching_company(
+    api_client: TestClient,
+) -> None:
     create_run(api_client)
     response = api_client.get(
         "/api/v1/research-runs/summary", params={"company_name": "Missing Company"}
@@ -88,11 +97,19 @@ def test_research_run_summary_returns_empty_page_for_non_matching_company(api_cl
 
 
 def test_research_run_summary_rejects_unknown_status(api_client: TestClient) -> None:
-    assert api_client.get("/api/v1/research-runs/summary", params={"status": "unknown"}).status_code == 422
+    assert (
+        api_client.get("/api/v1/research-runs/summary", params={"status": "unknown"}).status_code
+        == 422
+    )
 
 
 def test_research_run_summary_rejects_blank_company_filter(api_client: TestClient) -> None:
-    assert api_client.get("/api/v1/research-runs/summary", params={"company_name": "  "}).status_code == 422
+    assert (
+        api_client.get(
+            "/api/v1/research-runs/summary", params={"company_name": "  "}
+        ).status_code
+        == 422
+    )
 
 
 def test_research_api_returns_404_for_unknown_run(api_client: TestClient) -> None:
