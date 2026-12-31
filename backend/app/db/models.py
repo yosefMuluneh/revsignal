@@ -84,7 +84,7 @@ class ResearchJobOutbox(Base):
 class Source(Base):
     __tablename__ = "sources"
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
     canonical_url: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
     url: Mapped[str] = mapped_column(Text, nullable=False)
     title: Mapped[str | None] = mapped_column(Text)
@@ -143,7 +143,7 @@ class EvidenceRecord(Base):
         Index("ix_evidence_records_source_id", "source_id"),
     )
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
     run_id: Mapped[str] = mapped_column(
         ForeignKey("research_runs.id", ondelete="CASCADE"), nullable=False
     )
@@ -196,7 +196,7 @@ class SignalRecord(Base):
         Index("ix_signal_records_evidence_id", "evidence_id"),
     )
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
     run_id: Mapped[str] = mapped_column(
         ForeignKey("research_runs.id", ondelete="CASCADE"), nullable=False
     )
