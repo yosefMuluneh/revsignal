@@ -54,8 +54,8 @@ def api_client(monkeypatch: pytest.MonkeyPatch) -> Generator[TestClient, None, N
         engine.dispose()
 
 
-def test_research_api_creates_lists_and_retrieves_run(api_client: TestClient) -> None:
-    response = api_client.post(
+def create_run(client: TestClient) -> dict:
+    response = client.post(
         "/api/v1/research-runs",
         json={
             "company_name": "Example Inc",
@@ -63,9 +63,12 @@ def test_research_api_creates_lists_and_retrieves_run(api_client: TestClient) ->
             "objective": "recent product launches",
         },
     )
-
     assert response.status_code == 201
-    run = response.json()
+    return response.json()
+
+
+def test_research_api_creates_lists_and_retrieves_run(api_client: TestClient) -> None:
+    run = create_run(api_client)
     assert run["status"] == "completed"
     assert len(run["sources"]) == 1
     assert len(run["evidence"]) == 1
@@ -78,6 +81,60 @@ def test_research_api_creates_lists_and_retrieves_run(api_client: TestClient) ->
     listed = api_client.get("/api/v1/research-runs?limit=1&offset=0")
     assert listed.status_code == 200
     assert [item["id"] for item in listed.json()] == [run["id"]]
+
+
+def test_research_run_summary_filters_and_paginates_without_detail_payload(
+    api_client: TestClient,
+) -> None:
+    first = create_run(api_client)
+    second = create_run(api_client)
+
+    page = api_client.get(
+        "/api/v1/research-runs/summary",
+        params={"status": "completed", "company_name": "Example Inc", "limit": 1},
+    )
+    assert page.status_code == 200
+    payload = page.json()
+    assert payload["total"] == 2
+    assert payload["limit"] == 1
+    assert payload["offset"] == 0
+    assert payload["has_more"] is True
+    assert len(payload["items"]) == 1
+    assert payload["items"][0]["id"] in {first["id"], second["id"]}
+    assert payload["items"][0]["source_count"] == 1
+    assert payload["items"][0]["evidence_count"] == 1
+    assert payload["items"][0]["signal_count"] == 1
+    assert "sources" not in payload["items"][0]
+    assert "evidence" not in payload["items"][0]
+    assert "signals" not in payload["items"][0]
+
+    next_page = api_client.get(
+        "/api/v1/research-runs/summary",
+        params={"status": "completed", "company_name": "Example Inc", "limit": 1, "offset": 1},
+    )
+    assert next_page.status_code == 200
+    assert next_page.json()["total"] == 2
+    assert next_page.json()["has_more"] is False
+    assert next_page.json()["items"][0]["id"] != payload["items"][0]["id"]
+
+
+def test_research_run_summary_returns_empty_page_for_non_matching_company(
+    api_client: TestClient,
+) -> None:
+    create_run(api_client)
+    response = api_client.get(
+        "/api/v1/research-runs/summary",
+        params={"company_name": "Missing Company"},
+    )
+    assert response.status_code == 200
+    assert response.json()["items"] == []
+    assert response.json()["total"] == 0
+    assert response.json()["has_more"] is False
+
+
+def test_research_run_summary_rejects_unknown_status(api_client: TestClient) -> None:
+    response = api_client.get("/api/v1/research-runs/summary", params={"status": "unknown"})
+    assert response.status_code == 422
 
 
 def test_research_api_returns_404_for_unknown_run(api_client: TestClient) -> None:
