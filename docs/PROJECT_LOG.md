@@ -13,9 +13,7 @@
 - Validate status values against the persisted run lifecycle.
 - Preserve the existing synchronous execution model; durable background execution remains an M2 concern.
 
-**Verification:** Added API tests for filtering, pagination, aggregate counts, lightweight response shape, empty results, and invalid statuses. Local test execution is pending; run the backend lint, format, and test commands before merge.
-
-**Decision:** Implementation is ready for local verification on `feature/research-run-discovery`. Do not merge until local checks pass.
+**Verification:** Local backend checks passed: Ruff lint, Ruff formatting, and 90 pytest tests passed (1 skipped). GitHub Actions CI also passed for the PR head commit. The test run reported non-blocking dependency/deprecation warnings and existing SQLAlchemy relationship-overlap warnings.
 
 This is the durable record of project decisions and plan adjustments. Add newest entries at the top. Do not silently change the roadmap.
 
