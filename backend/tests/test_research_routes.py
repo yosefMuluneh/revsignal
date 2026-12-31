@@ -137,6 +137,11 @@ def test_research_run_summary_rejects_unknown_status(api_client: TestClient) -> 
     assert response.status_code == 422
 
 
+def test_research_run_summary_rejects_blank_company_filter(api_client: TestClient) -> None:
+    response = api_client.get("/api/v1/research-runs/summary", params={"company_name": "  "})
+    assert response.status_code == 422
+
+
 def test_research_api_returns_404_for_unknown_run(api_client: TestClient) -> None:
     response = api_client.get("/api/v1/research-runs/not-a-real-run")
     assert response.status_code == 404
