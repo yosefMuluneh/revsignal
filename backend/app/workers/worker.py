@@ -10,7 +10,8 @@ def main() -> None:
     logging.basicConfig(level=get_settings().log_level)
     connection = get_redis_connection()
     try:
-        Worker([QUEUE_NAME], connection=connection).work(with_scheduler=False)
+        # RQ's scheduler is required to promote jobs delayed by Retry(interval=...).
+        Worker([QUEUE_NAME], connection=connection).work(with_scheduler=True)
     finally:
         connection.close()
 
