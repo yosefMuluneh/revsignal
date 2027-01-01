@@ -143,7 +143,7 @@ Implemented graph nodes:
 
 The graph state is a TypedDict; its execution budget is an immutable typed value. Safe graph-step events (counts and node outcomes only) are written through the existing PostgreSQL event writer in the same transaction as the resulting run state. Search snippets, article text, credentials, and raw provider responses are not copied into event payloads.
 
-The current graph has no PostgreSQL checkpointer and no follow-up loop. Those are explicit remaining M2 tasks, alongside cancellation and the later evidence-verification/sufficiency/synthesis nodes. The deterministic planner is a deliberate baseline; LLM planning is deferred until model quality and spend can be evaluated.
+The current graph has no PostgreSQL checkpointer and no follow-up loop. PostgreSQL checkpoint recovery and cooperative cancellation are tracked in [issue #19](https://github.com/yosefMuluneh/revsignal/issues/19), alongside the later evidence-verification/sufficiency/synthesis nodes. The deterministic planner is a deliberate baseline; LLM planning is deferred until model quality and spend can be evaluated.
 
 ## 5. Agent workflow
 
