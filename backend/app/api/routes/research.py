@@ -226,7 +226,10 @@ def stream_research_run_events(
     cursor = after_id
     if last_event_id is not None:
         try:
-            cursor = max(cursor, int(last_event_id))
+            parsed_last_event_id = int(last_event_id)
+            if parsed_last_event_id < 0:
+                raise ValueError
+            cursor = max(cursor, parsed_last_event_id)
         except ValueError as exc:
             raise HTTPException(status_code=400, detail="Last-Event-ID must be an integer.") from exc
         if cursor < 0:
