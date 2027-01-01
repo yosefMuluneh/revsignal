@@ -47,6 +47,7 @@ class ResearchRun(Base):
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    execution_lease_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     sources: Mapped[list[ResearchRunSource]] = relationship(
         back_populates="run", cascade="all, delete-orphan"
@@ -74,6 +75,7 @@ class ResearchJobOutbox(Base):
         ForeignKey("research_runs.id", ondelete="CASCADE"), nullable=False, unique=True
     )
     dispatch_attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    dispatch_generation: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     last_dispatch_error: Mapped[str | None] = mapped_column(String(240))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
