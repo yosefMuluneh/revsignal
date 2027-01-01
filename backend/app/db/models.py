@@ -35,6 +35,7 @@ class ResearchRun(Base):
             "'partial', 'no_results', 'failed')",
             name="ck_research_runs_status",
         ),
+        Index("ix_research_runs_execution_lease", "status", "execution_lease_expires_at"),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
