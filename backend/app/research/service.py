@@ -232,6 +232,8 @@ def execute_research_for_run(
         run.status = (
             "partial"
             if failed_queries and candidates
+            else "retrying"
+            if failed_queries and not candidates and retryable
             else "failed"
             if failed_queries and not candidates
             else "completed"
@@ -243,7 +245,7 @@ def execute_research_for_run(
                 f"{failed_queries} of {len(queries)} search queries failed; "
                 "results may be incomplete."
             )
-        run.completed_at = datetime.now(UTC)
+        run.completed_at = None if run.status == "retrying" else datetime.now(UTC)
         db.commit()
     except SearchProviderError as exc:
         db.rollback()
