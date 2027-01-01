@@ -89,9 +89,7 @@ class ResearchJobOutbox(Base):
 
 class ResearchExecutionEvent(Base):
     __tablename__ = "research_execution_events"
-    __table_args__ = (
-        Index("ix_research_execution_events_run_id_id", "run_id", "id"),
-    )
+    __table_args__ = (Index("ix_research_execution_events_run_id_id", "run_id", "id"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     run_id: Mapped[str] = mapped_column(
