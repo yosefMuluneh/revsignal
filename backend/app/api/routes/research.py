@@ -212,7 +212,6 @@ def get_research_run(run_id: str, db: Session = Depends(get_db)) -> dict:
     return to_response(run)
 
 
-
 @router.get("/{run_id}/events")
 def stream_research_run_events(
     run_id: str,
