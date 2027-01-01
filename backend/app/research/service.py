@@ -17,7 +17,7 @@ from app.research.article_fetcher import ArticleFetchResult, fetch_article
 from app.research.events import append_research_event
 from app.research.normalization import canonicalize_url, extract_domain
 from app.research.providers import SearchProvider, SearchProviderError
-from app.research.queries import build_research_queries
+from app.research.graph import ResearchExecutionBudget, build_research_graph
 from app.research.ranking import score_search_result
 from app.research.schemas import ResearchRequest, SourceResult
 from app.research.signal_extractor import classify_source_authority, extract_signals
@@ -103,36 +103,48 @@ def execute_research_for_run(
     if run.status != "running":
         raise RuntimeError(f"Research run must be claimed before execution (status={run.status}).")
 
-    successful_queries = 0
-    failed_queries = 0
+    graph_events: list[dict] = []
     try:
-        queries = build_research_queries(
-            run.company_name, run.domain, run.objective, settings.research_max_queries
+        budget = ResearchExecutionBudget(
+            max_queries=settings.research_max_queries,
+            results_per_query=settings.research_results_per_query,
+            max_parallel_queries=settings.research_max_parallel_queries,
+            max_total_candidates=settings.research_max_total_candidates,
         )
+        graph_result = build_research_graph(provider, budget).invoke(
+            {
+                "company_name": run.company_name,
+                "domain": run.domain,
+                "objective": run.objective,
+                "budget": budget,
+            },
+            config={"recursion_limit": 8},
+        )
+        queries = graph_result["queries"]
+        successful_queries = graph_result["successful_queries"]
+        failed_queries = graph_result["failed_queries"]
+        graph_events = graph_result.get("execution_events", [])
+
         candidates: dict[str, tuple[str, int, SourceResult, float]] = {}
-        for query in queries:
-            try:
-                results = provider.search(query, settings.research_results_per_query)
-                successful_queries += 1
-            except SearchProviderError:
-                failed_queries += 1
+        for item in graph_result["candidates"]:
+            query = item["query"]
+            position = item["position"]
+            result = item["result"]
+            score = score_search_result(
+                result, run.company_name, run.objective, company_domain=run.domain
+            )
+            if score is None:
                 continue
-            for position, result in enumerate(results, start=1):
-                score = score_search_result(
-                    result, run.company_name, run.objective, company_domain=run.domain
-                )
-                if score is None:
-                    continue
-                try:
-                    canonical_url = canonicalize_url(str(result.url))
-                except ValueError:
-                    continue
-                if not canonical_url or not extract_domain(canonical_url):
-                    continue
-                candidate = (query, result.position or position, result, score)
-                previous = candidates.get(canonical_url)
-                if previous is None or score > previous[3]:
-                    candidates[canonical_url] = candidate
+            try:
+                canonical_url = canonicalize_url(str(result.url))
+            except ValueError:
+                continue
+            if not canonical_url or not extract_domain(canonical_url):
+                continue
+            candidate = (query, position, result, score)
+            previous = candidates.get(canonical_url)
+            if previous is None or score > previous[3]:
+                candidates[canonical_url] = candidate
 
         if successful_queries == 0:
             raise SearchProviderError("All configured search queries failed.")
@@ -249,6 +261,14 @@ def execute_research_for_run(
             )
         run.completed_at = None if run.status == "retrying" else datetime.now(UTC)
         run.execution_lease_expires_at = None
+        for graph_event in graph_events:
+            append_research_event(
+                db,
+                run.id,
+                graph_event["event_type"],
+                graph_event["message"],
+                graph_event["payload"],
+            )
         append_research_event(
             db,
             run.id,
@@ -270,6 +290,14 @@ def execute_research_for_run(
         )
         run.completed_at = None if retryable else datetime.now(UTC)
         run.execution_lease_expires_at = None
+        for graph_event in graph_events:
+            append_research_event(
+                db,
+                run.id,
+                graph_event["event_type"],
+                graph_event["message"],
+                graph_event["payload"],
+            )
         append_research_event(
             db, run.id, run.status, run.error_message or "Research attempt failed."
         )
@@ -285,6 +313,17 @@ def execute_research_for_run(
         )
         run.completed_at = None if retryable else datetime.now(UTC)
         run.execution_lease_expires_at = None
+        for graph_event in graph_events:
+            append_research_event(
+                db,
+                run.id,
+                graph_event["event_type"],
+                graph_event["message"],
+                graph_event["payload"],
+            )
+        append_research_event(
+            db, run.id, "graph_failed", run.error_message or "Research graph failed."
+        )
         append_research_event(
             db, run.id, run.status, run.error_message or "Research attempt failed."
         )
