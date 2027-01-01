@@ -10,6 +10,7 @@ from app.core.config import Settings
 from app.db.base import Base
 from app.db.models import (
     EvidenceRecord,
+    ResearchExecutionEvent,
     ResearchRun,
     ResearchRunSource,
     SignalRecord,
@@ -336,3 +337,29 @@ def test_retryable_all_provider_failure_keeps_run_non_terminal(db_session: Sessi
     assert result_run.status == "retrying"
     assert result_run.completed_at is None
     assert result_run.error_message == "Search provider attempt failed; retry scheduled."
+
+
+
+def test_research_graph_persists_safe_step_events_with_run_results(db_session: Session) -> None:
+    run = execute_research(
+        db_session,
+        request(),
+        FakeProvider(results=[result()]),
+        settings(),
+    )
+
+    events = db_session.scalars(
+        select(ResearchExecutionEvent)
+        .where(ResearchExecutionEvent.run_id == run.id)
+        .order_by(ResearchExecutionEvent.id)
+    ).all()
+
+    assert [item.event_type for item in events] == [
+        "plan_created",
+        "plan_validated",
+        "search_completed",
+        "completed",
+    ]
+    assert events[0].payload == {"query_count": 4}
+    assert events[2].payload["candidate_count"] == 4
+    assert all("api_key" not in str(item.payload).lower() for item in events)
