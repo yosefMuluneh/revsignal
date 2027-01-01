@@ -21,12 +21,15 @@ class ResearchExecutionBudget:
     max_total_candidates: int
 
     def __post_init__(self) -> None:
-        if min(
-            self.max_queries,
-            self.results_per_query,
-            self.max_parallel_queries,
-            self.max_total_candidates,
-        ) < 1:
+        if (
+            min(
+                self.max_queries,
+                self.results_per_query,
+                self.max_parallel_queries,
+                self.max_total_candidates,
+            )
+            < 1
+        ):
             raise ValueError("Research execution budget values must all be positive.")
         if (
             self.max_queries > 4
