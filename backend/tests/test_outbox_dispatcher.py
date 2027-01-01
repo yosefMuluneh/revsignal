@@ -1,3 +1,4 @@
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 from rq.exceptions import NoSuchJobError
@@ -48,7 +49,7 @@ def test_dispatcher_enqueues_stable_job_and_marks_outbox_dispatched(monkeypatch)
     monkeypatch.setattr(dispatcher, "Job", SimpleNamespace(fetch=fetch_existing_job))
 
     assert dispatcher.dispatch_pending_jobs() == 1
-    assert f"research-{run_id}" in jobs
+    assert f"research-{run_id}-0" in jobs
     with factory() as db:
         row = db.scalar(select(ResearchJobOutbox).where(ResearchJobOutbox.run_id == run_id))
         assert row.dispatched_at is not None
@@ -83,4 +84,50 @@ def test_dispatcher_leaves_outbox_pending_when_redis_is_unavailable(monkeypatch)
         assert row.dispatched_at is None
         assert row.dispatch_attempts == 1
         assert "Redis dispatch failed" in row.last_dispatch_error
+    engine.dispose()
+
+
+
+def test_dispatcher_recovers_expired_worker_lease_with_new_job_generation(monkeypatch) -> None:
+    engine, factory, run_id = _database()
+    jobs = {}
+
+    class FakeConnection:
+        def close(self):
+            pass
+
+    class FakeQueue:
+        def enqueue(self, func, queued_run_id, **kwargs):
+            jobs[kwargs["job_id"]] = (func, queued_run_id, kwargs)
+
+    def fetch_existing_job(job_id, connection):
+        if job_id not in jobs:
+            raise NoSuchJobError(job_id)
+        return jobs[job_id]
+
+    with factory.begin() as db:
+        run = db.get(ResearchRun, run_id)
+        run.status = "running"
+        run.execution_lease_expires_at = datetime.now(UTC) - timedelta(seconds=1)
+        outbox = db.scalar(
+            select(ResearchJobOutbox).where(ResearchJobOutbox.run_id == run_id)
+        )
+        outbox.dispatched_at = datetime.now(UTC)
+
+    monkeypatch.setattr(dispatcher, "SessionLocal", factory)
+    monkeypatch.setattr(dispatcher, "get_redis_connection", FakeConnection)
+    monkeypatch.setattr(dispatcher, "get_research_queue", lambda _: FakeQueue())
+    monkeypatch.setattr(dispatcher, "Job", SimpleNamespace(fetch=fetch_existing_job))
+
+    assert dispatcher.dispatch_pending_jobs() == 1
+    assert f"research-{run_id}-1" in jobs
+    with factory() as db:
+        run = db.get(ResearchRun, run_id)
+        outbox = db.scalar(
+            select(ResearchJobOutbox).where(ResearchJobOutbox.run_id == run_id)
+        )
+        assert run.status == "retrying"
+        assert run.execution_lease_expires_at is None
+        assert outbox.dispatch_generation == 1
+        assert outbox.dispatched_at is not None
     engine.dispose()
