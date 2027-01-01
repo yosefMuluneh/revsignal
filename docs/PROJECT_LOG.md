@@ -8,7 +8,7 @@
 - PostgreSQL remains authoritative for run state and lease expiry; Redis job state is not used as the sole recovery signal.
 - RQ's configured job timeout bounds an individual execution. The database lease is longer than that timeout, so the dispatcher does not intentionally reclaim a healthy job while it is within its execution window.
 - Each recovery generation receives a distinct deterministic job ID. The existing outbox transaction still protects enqueue replay after a dispatcher crash.
-- Existing running rows receive a one-time 16-minute grace lease during migration before stale recovery is enabled.
+- Existing running rows receive a one-time 61-minute grace lease during migration before stale recovery is enabled.
 - The migration adds an index for efficient stale-running scans.
 - Added a regression test proving that an expired running lease is returned to retrying and dispatched under the next generation.
 
