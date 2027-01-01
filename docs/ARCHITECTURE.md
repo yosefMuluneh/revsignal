@@ -130,6 +130,21 @@ Research lifecycle events are append-only PostgreSQL records. A run's event stre
 - PostgreSQL remains authoritative. SSE clients poll persisted rows; Redis pub/sub is not used as an event source.
 - Event payloads must not contain credentials, raw provider response bodies, or unrestricted retrieved page content.
 
+## 4.3 Bounded LangGraph research execution
+
+The worker now has an incremental path toward one orchestrated graph. The current graph is deliberately deterministic and uses the existing search-provider abstraction; it does not ask an LLM to invent tools or execute arbitrary actions.
+
+Implemented graph nodes:
+
+1. **Plan:** create a small, deterministic query plan from the research objective.
+2. **Validate plan:** normalize queries and reject blank, duplicate, oversized, or over-budget plans.
+3. **Retrieve:** execute provider searches concurrently with a configured worker cap, preserve plan order in the graph result, and enforce per-query and total-candidate limits.
+4. **Persist at the application boundary:** the research service ranks and canonicalizes candidates, deduplicates source URLs, fetches bounded article text, writes evidence, and extracts candidate signals using the existing provenance rules.
+
+The graph state is a TypedDict; its execution budget is an immutable typed value. Safe graph-step events (counts and node outcomes only) are written through the existing PostgreSQL event writer in the same transaction as the resulting run state. Search snippets, article text, credentials, and raw provider responses are not copied into event payloads.
+
+The current graph has no PostgreSQL checkpointer and no follow-up loop. PostgreSQL checkpoint recovery and cooperative cancellation are tracked in [issue #19](https://github.com/yosefMuluneh/revsignal/issues/19), alongside the later evidence-verification/sufficiency/synthesis nodes. The deterministic planner is a deliberate baseline; LLM planning is deferred until model quality and spend can be evaluated.
+
 ## 5. Agent workflow
 
 One orchestrated graph with specialized nodes is the default. Do not introduce a multi-agent swarm unless evaluation demonstrates a material benefit.

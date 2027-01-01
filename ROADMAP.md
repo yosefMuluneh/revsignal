@@ -93,12 +93,12 @@ Recover the useful research and deterministic signal work from PRs #8 and #9, bu
 **Status: In progress.** PR #14 implements the durable execution baseline: Redis/RQ dispatch, separate workers, retry lifecycle, transactional outbox, and recoverable execution leases.
 
 - [x] Add Redis-backed job dispatch and independently running Python workers.
-- [ ] Implement typed LangGraph state and a single orchestrated research graph.
-- [ ] Add planner, plan-policy validation, parallel research, evidence extraction, verification, sufficiency checks, targeted follow-up, and synthesis nodes.
-- [ ] Persist graph checkpoints and execution events in PostgreSQL.
-- [ ] Add cancellation, idempotency, retries, recovery, and explicit budgets.
-- [ ] Stream persisted run events to clients using SSE.
-- [ ] Add event replay/reconnect semantics and lifecycle coverage ([issue #15](https://github.com/yosefMuluneh/revsignal/issues/15)).
+- [ ] Implement typed LangGraph state and a single orchestrated research graph (active work: [issue #17](https://github.com/yosefMuluneh/revsignal/issues/17)).
+- [ ] Expand the graph with evidence extraction, verification, sufficiency checks, targeted follow-up, and synthesis nodes.
+- [ ] Persist graph checkpoints in PostgreSQL and recover graph state across worker restarts.
+- [ ] Add cancellation, idempotency, retries, recovery, and explicit end-to-end runtime/spend budgets.
+- [x] Persist lifecycle and graph-step events in PostgreSQL and stream run updates through SSE ([PR #16](https://github.com/yosefMuluneh/revsignal/pull/16)).
+- [x] Add event replay/reconnect semantics and lifecycle coverage ([issue #15](https://github.com/yosefMuluneh/revsignal/issues/15)).
 
 **Exit criteria:** interrupted jobs recover safely; execution is bounded, inspectable, and reproducible.
 
@@ -152,8 +152,10 @@ Replace the current Vite placeholder with a Next.js App Router application.
 
 - `main` contains the research engine, evidence provenance, deterministic candidate signals, run discovery APIs, and durable asynchronous execution through PR #14.
 - PR #14 merged as `55a2cc8cf3179ec5edf26b36ad4f809191589d36`.
+- PR #16 merged as `41be7cda5c44b320409b29c4c5fcde5fad995127`; persisted lifecycle events and replayable SSE are now implemented.
+- Issue #17 tracks the active bounded LangGraph orchestration slice; graph checkpoints and cancellation remain future M2 work.
 - The current frontend remains a Vite + React placeholder. Next.js migration remains scheduled for M4.
-- M2 is not complete: LangGraph orchestration, persisted execution events/SSE, checkpointing, cancellation, and explicit graph budgets remain to be implemented.
+- M2 is not complete: the initial typed LangGraph planner/policy/retrieval slice is under review in PR #18; PostgreSQL graph checkpointing, cancellation, verification/sufficiency/follow-up/synthesis nodes, and end-to-end runtime/spend budgets remain.
 - M0 historical security follow-up remains tracked separately; do not interpret the current safe working tree as proof that every historical object or external environment was safe.
 
 ## Definition of done for every PR
@@ -173,7 +175,7 @@ Replace the current Vite placeholder with a Next.js App Router application.
 |---|---|
 | M0 — Security recovery | Current tree clean; historical loader remains in ancestry; no inspected CI run proves payload execution; history purge and exposure review remain |
 | M1 — Research and signal foundation | Implemented baseline — research, evidence, signals, run discovery and asynchronous run API merged |
-| M2 — Durable agent execution | In progress — PR #14 durable queue/worker baseline merged; graph orchestration and persisted events/SSE remain |
+| M2 — Durable agent execution | In progress — durable queue, worker recovery, persisted events and SSE merged; typed LangGraph orchestration/checkpointing/cancellation in progress |
 | M3 — Intelligence and opportunities | Planned |
 | M4 — Next.js product application | Planned |
 | M5 — Evaluation and observability | Planned |
@@ -185,6 +187,8 @@ Replace the current Vite placeholder with a Next.js App Router application.
 - [Stage 1 foundation](https://github.com/yosefMuluneh/revsignal/issues/1)
 - [Research engine](https://github.com/yosefMuluneh/revsignal/issues/2)
 - [Bounded LangGraph agent](https://github.com/yosefMuluneh/revsignal/issues/3)
+- [M2 typed LangGraph orchestration](https://github.com/yosefMuluneh/revsignal/issues/17)
+- [M2 PostgreSQL graph checkpointing and cancellation](https://github.com/yosefMuluneh/revsignal/issues/19)
 - [Intelligence generation](https://github.com/yosefMuluneh/revsignal/issues/4)
 - [Product experience](https://github.com/yosefMuluneh/revsignal/issues/5)
 - [Production hardening](https://github.com/yosefMuluneh/revsignal/issues/6)

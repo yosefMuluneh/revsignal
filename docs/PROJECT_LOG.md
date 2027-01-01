@@ -129,3 +129,21 @@ See [docs/ARCHITECTURE.md](ARCHITECTURE.md) for the current target architecture 
 **Next slice:** Issue [#15](https://github.com/yosefMuluneh/revsignal/issues/15), branch `feature/research-execution-events-sse`.
 
 **Implementation in progress:** Add append-only PostgreSQL research lifecycle events, write them in the same transactions as run state changes, and expose replayable run-scoped SSE using integer event cursors and `Last-Event-ID`. PostgreSQL remains the source of truth; no Redis pub/sub dependency is introduced. LangGraph orchestration and checkpointing remain subsequent M2 work.
+
+## 2027-01-01 — PR #16 merged; bounded LangGraph orchestration started
+
+**PR #16:** Squash-merged as `41be7cda5c44b320409b29c4c5fcde5fad995127`. Persisted PostgreSQL lifecycle events and run-scoped SSE replay/reconnect are now part of `main`. The reviewed head passed all four GitHub CI checks, and local verification reported 98 passed / 1 skipped with Ruff lint and formatting clean.
+
+**Next work:** Issue [#17](https://github.com/yosefMuluneh/revsignal/issues/17), branch `feature/bounded-langgraph-research`, based directly on the PR #16 merge commit.
+
+**Implementation underway:**
+- Add LangGraph as the graph runtime dependency.
+- Define a typed graph state and immutable execution-budget contract.
+- Add deterministic planner, strict plan-policy validation, and bounded parallel search nodes.
+- Preserve deterministic query ordering despite concurrent provider requests.
+- Bound query count, results per query, parallel requests, and total candidate count.
+- Keep source ranking, URL normalization/deduplication, article retrieval, evidence persistence, and signal extraction in the existing application service boundary.
+- Persist safe graph-step event metadata through the PostgreSQL event writer.
+- Add graph-level tests for policy validation, concurrency, deterministic ordering, candidate caps, and provider failure behavior.
+
+**Explicit remaining M2 work:** [Issue #19](https://github.com/yosefMuluneh/revsignal/issues/19) tracks PostgreSQL graph checkpointing and cooperative cancellation. Evidence extraction/verification/sufficiency/follow-up/synthesis graph nodes and end-to-end runtime/spend budgets also remain. No LLM planner or multi-agent swarm is introduced in this slice.

@@ -13,6 +13,8 @@ class SearchProviderError(Exception):
 
 
 class SearchProvider(Protocol):
+    """Search adapter contract; implementations must support concurrent search calls."""
+
     name: str
 
     def search(self, query: str, limit: int) -> list[SourceResult]: ...
