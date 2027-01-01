@@ -246,6 +246,7 @@ def execute_research_for_run(
                 "results may be incomplete."
             )
         run.completed_at = None if run.status == "retrying" else datetime.now(UTC)
+        run.execution_lease_expires_at = None
         db.commit()
     except SearchProviderError as exc:
         db.rollback()
@@ -255,6 +256,7 @@ def execute_research_for_run(
             "Search provider attempt failed; retry scheduled." if retryable else str(exc)[:240]
         )
         run.completed_at = None if retryable else datetime.now(UTC)
+        run.execution_lease_expires_at = None
         db.commit()
     except Exception:
         db.rollback()
