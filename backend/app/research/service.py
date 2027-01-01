@@ -88,7 +88,12 @@ def create_pending_research_run(db: Session, request: ResearchRequest) -> Resear
 
 
 def execute_research_for_run(
-    db: Session, run_id: str, provider: SearchProvider, settings: Settings
+    db: Session,
+    run_id: str,
+    provider: SearchProvider,
+    settings: Settings,
+    *,
+    retryable: bool = False,
 ) -> ResearchRun:
     run = db.get(ResearchRun, run_id)
     if run is None:
@@ -243,16 +248,22 @@ def execute_research_for_run(
     except SearchProviderError as exc:
         db.rollback()
         run = db.get(ResearchRun, run_id)
-        run.status = "failed"
-        run.error_message = str(exc)[:240]
-        run.completed_at = datetime.now(UTC)
+        run.status = "retrying" if retryable else "failed"
+        run.error_message = (
+            "Search provider attempt failed; retry scheduled."
+            if retryable
+            else str(exc)[:240]
+        )
+        run.completed_at = None if retryable else datetime.now(UTC)
         db.commit()
     except Exception:
         db.rollback()
         run = db.get(ResearchRun, run_id)
-        run.status = "failed"
-        run.error_message = "Research failed due to an unexpected internal error."
-        run.completed_at = datetime.now(UTC)
+        run.status = "retrying" if retryable else "failed"
+        run.error_message = "Research attempt failed; retry scheduled." if retryable else (
+            "Research failed due to an unexpected internal error."
+        )
+        run.completed_at = None if retryable else datetime.now(UTC)
         db.commit()
         raise
     return _load_run(db, run_id)
