@@ -1,5 +1,41 @@
 # Project Log and Decisions
 
+## 2027-01-01 — Recoverable durable research workers (M2 reliability correction)
+
+**Change:** Added bounded execution leases to research runs and stale-lease recovery to the outbox dispatcher. If a worker disappears without completing its job, the dispatcher transitions the expired run back to `retrying`, advances its dispatch generation, and publishes a fresh RQ job ID. Existing in-flight jobs receive a lease covering the configured RQ timeout plus a 60-second safety margin. Normal completion, retryable failure, and terminal failure clear the lease.
+
+**Reliability decisions:**
+- PostgreSQL remains authoritative for run state and lease expiry; Redis job state is not used as the sole recovery signal.
+- RQ's configured job timeout bounds an individual execution. The database lease is longer than that timeout, so the dispatcher does not intentionally reclaim a healthy job while it is within its execution window.
+- Each recovery generation receives a distinct deterministic job ID. The existing outbox transaction still protects enqueue replay after a dispatcher crash.
+- Existing running rows receive a one-time 61-minute grace lease during migration before stale recovery is enabled.
+- The migration adds an index for efficient stale-running scans.
+- Added a regression test proving that an expired running lease is returned to retrying and dispatched under the next generation.
+
+**Verification required:** Local backend lint, formatting, tests, PostgreSQL migration upgrade, and an actual worker-crash recovery smoke test remain required before merge.
+
+---
+
+
+## 2026-12-31 — Durable research job foundation (M2)
+
+**Change:** Replaced synchronous HTTP research execution with HTTP 202 acceptance, PostgreSQL-backed transactional outbox records, Redis/RQ dispatch, and a separate worker entrypoint. The research service executes persisted runs; the API can accept work without Redis being available.
+
+**Reliability decisions:**
+- ResearchRun and ResearchJobOutbox are committed in one database transaction.
+- The dispatcher locks pending outbox rows with `SKIP LOCKED` and uses deterministic generation-specific RQ job IDs.
+- If Redis enqueue succeeds but the dispatcher transaction fails, the same generation is fetched on replay rather than enqueued twice.
+- Workers claim runs through a conditional database update. Provider failures remain retrying until RQ exhausts its bounded retries; the terminal callback records failed.
+- RQ retries twice at bounded intervals, and its scheduler is enabled by the worker entrypoint.
+- The synchronous service entrypoint remains for deterministic service tests and internal callers.
+
+**Operational commands:**
+- Start infrastructure: `docker compose up -d db redis`
+- Apply migrations: `cd backend && uv run alembic upgrade head`
+- API: `uv run uvicorn app.main:app --reload`
+- Dispatcher: `uv run python -m app.workers.dispatcher`
+- Worker: `uv run python -m app.workers.worker`
+
 ## 2026-12-31 — Research run discovery API
 
 **Change:** Added a lightweight research-run history endpoint at `GET /api/v1/research-runs/summary`. It supports status and company-name filters, bounded pagination, total-result metadata, and per-run source/evidence/signal counts. The endpoint returns run metadata only; it does not load or serialize evidence text, source records, or signal payloads.

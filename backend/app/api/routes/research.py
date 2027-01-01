@@ -1,18 +1,17 @@
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
-from app.core.config import get_settings
 from app.db.models import EvidenceRecord, ResearchRun, ResearchRunSource, SignalRecord
 from app.db.session import get_db
-from app.research.providers import SerperSearchProvider
 from app.research.schemas import (
     ResearchRequest,
     ResearchRunPageResponse,
     ResearchRunResponse,
     ResearchRunStatus,
+    ResearchRunSummaryResponse,
 )
-from app.research.service import execute_research
+from app.research.service import create_pending_research_run
 
 router = APIRouter(prefix="/api/v1/research-runs", tags=["research"])
 
@@ -90,11 +89,26 @@ def _run_query():
     )
 
 
-@router.post("", response_model=ResearchRunResponse, status_code=201)
-def create_research_run(request: ResearchRequest, db: Session = Depends(get_db)) -> dict:
-    settings = get_settings()
-    run = execute_research(db, request, SerperSearchProvider(settings), settings)
-    return to_response(run)
+@router.post("", response_model=ResearchRunSummaryResponse, status_code=202)
+def create_research_run(
+    request: ResearchRequest, response: Response, db: Session = Depends(get_db)
+) -> dict:
+    run = create_pending_research_run(db, request)
+    response.headers["Location"] = f"/api/v1/research-runs/{run.id}"
+    response.headers["Retry-After"] = "2"
+    return {
+        "id": run.id,
+        "company_name": run.company_name,
+        "domain": run.domain,
+        "objective": run.objective,
+        "status": run.status,
+        "error_message": run.error_message,
+        "started_at": run.started_at,
+        "completed_at": run.completed_at,
+        "source_count": 0,
+        "evidence_count": 0,
+        "signal_count": 0,
+    }
 
 
 @router.get("/summary", response_model=ResearchRunPageResponse)
@@ -105,7 +119,6 @@ def list_research_run_summaries(
     offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
 ) -> dict:
-    """Return a lightweight, filterable research history without loading evidence bodies."""
     filters = []
     if status is not None:
         filters.append(ResearchRun.status == status)
@@ -114,7 +127,6 @@ def list_research_run_summaries(
         if not normalized_company_name:
             raise HTTPException(status_code=422, detail="Company name filter must not be blank.")
         filters.append(ResearchRun.company_name.ilike(normalized_company_name))
-
     source_count = (
         select(func.count(ResearchRunSource.source_id))
         .where(ResearchRunSource.run_id == ResearchRun.id)
@@ -133,7 +145,6 @@ def list_research_run_summaries(
         .correlate(ResearchRun)
         .scalar_subquery()
     )
-
     statement = (
         select(ResearchRun, source_count, evidence_count, signal_count)
         .where(*filters)

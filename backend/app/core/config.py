@@ -11,6 +11,8 @@ class Settings(BaseSettings):
     database_url: str = (
         "postgresql+psycopg://revsignal:change-me-local-only@localhost:5434/revsignal"
     )
+    redis_url: str = "redis://localhost:6380/0"
+    research_job_timeout_seconds: int = Field(default=900, ge=30, le=3600)
     cors_origins: str = "http://localhost:5173"
     log_level: str = "INFO"
     serper_api_key: str = ""

@@ -31,9 +31,11 @@ class ResearchRun(Base):
     __tablename__ = "research_runs"
     __table_args__ = (
         CheckConstraint(
-            "status IN ('pending', 'running', 'completed', 'partial', 'no_results', 'failed')",
+            "status IN ('pending', 'running', 'retrying', 'completed', "
+            "'partial', 'no_results', 'failed')",
             name="ck_research_runs_status",
         ),
+        Index("ix_research_runs_execution_lease", "status", "execution_lease_expires_at"),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
@@ -46,6 +48,7 @@ class ResearchRun(Base):
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    execution_lease_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     sources: Mapped[list[ResearchRunSource]] = relationship(
         back_populates="run", cascade="all, delete-orphan"
@@ -56,6 +59,32 @@ class ResearchRun(Base):
     signals: Mapped[list[SignalRecord]] = relationship(
         back_populates="run", cascade="all, delete-orphan"
     )
+    outbox_job: Mapped[ResearchJobOutbox | None] = relationship(
+        back_populates="run", cascade="all, delete-orphan", uselist=False
+    )
+
+
+class ResearchJobOutbox(Base):
+    __tablename__ = "research_job_outbox"
+    __table_args__ = (
+        CheckConstraint("dispatch_attempts >= 0", name="ck_research_job_dispatch_attempts"),
+        Index("ix_research_job_outbox_pending", "dispatched_at", "created_at"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    run_id: Mapped[str] = mapped_column(
+        ForeignKey("research_runs.id", ondelete="CASCADE"), nullable=False, unique=True
+    )
+    dispatch_attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    dispatch_generation: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
+    last_dispatch_error: Mapped[str | None] = mapped_column(String(240))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    dispatched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    run: Mapped[ResearchRun] = relationship(back_populates="outbox_job")
 
 
 class Source(Base):
@@ -157,17 +186,13 @@ class SignalRecord(Base):
             name="ck_signal_records_category",
         ),
         CheckConstraint(
-            "polarity IN ('positive', 'negative', 'neutral')",
-            name="ck_signal_records_polarity",
+            "polarity IN ('positive', 'negative', 'neutral')", name="ck_signal_records_polarity"
         ),
         CheckConstraint(
             "source_authority IN ('first_party', 'third_party', 'unknown')",
             name="ck_signal_records_source_authority",
         ),
-        CheckConstraint(
-            "confidence >= 0 AND confidence <= 1",
-            name="ck_signal_records_confidence",
-        ),
+        CheckConstraint("confidence >= 0 AND confidence <= 1", name="ck_signal_records_confidence"),
         CheckConstraint(
             "evidence_start >= 0 AND evidence_end > evidence_start",
             name="ck_signal_records_evidence_offsets",
@@ -201,4 +226,4 @@ class SignalRecord(Base):
 
     run: Mapped[ResearchRun] = relationship(back_populates="signals")
     source: Mapped[Source] = relationship(back_populates="signals")
-    evidence: Mapped[EvidenceRecord] = relationship()
+    evidence: Mapped[EvidenceRecord] = relationship(overlaps="run,signals,source")

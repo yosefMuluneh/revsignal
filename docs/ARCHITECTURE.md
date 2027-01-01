@@ -44,7 +44,7 @@ PostgreSQL is the system of record. Redis is transient queue/cache infrastructur
 | Primary database | PostgreSQL | Transactional system of record |
 | Vector retrieval | pgvector, only when validated by retrieval requirements | Avoid separate vector infrastructure initially |
 | Agent runtime | LangGraph | Explicit typed state machine with controlled loops |
-| Background execution | Redis + a Python queue/worker (ARQ or Dramatiq to be selected during implementation) | Durable job recovery is required; avoid a second orchestration platform |
+| Background execution | Redis + RQ dispatcher/worker | PostgreSQL transactional outbox and execution leases provide durable dispatch and stale-worker recovery |
 | Live updates | Server-Sent Events (SSE) initially | Persist events first; stream them to connected clients |
 | Search | Serper behind a provider interface | Vendor can be replaced without changing domain logic |
 | LLM | Groq-compatible provider behind an adapter | Keep provider/model configuration out of business logic |
@@ -84,7 +84,7 @@ backend/app/
     tools/
     state.py
     policies.py
-  workers/               # job dispatch, execution, recovery
+  workers/               # job dispatch, execution, lease-based recovery
   evaluations/           # datasets, graders, regression tests
   observability/         # traces, metrics, execution events
   main.py
@@ -100,6 +100,24 @@ Rules:
 - Persistence changes use Alembic migrations.
 - Long-running work is executed by workers, not held open in an HTTP request.
 - Keep business rules deterministic wherever possible; use LLMs for bounded language and reasoning tasks where they add measurable value.
+
+
+## 4.1 Implemented research-job reliability baseline
+
+The current M2 research execution path uses a PostgreSQL transactional outbox, Redis/RQ dispatch, and a separate worker process. PostgreSQL remains the source of truth; Redis is a delivery mechanism.
+
+- The API commits the research run and outbox row atomically.
+- The dispatcher locks pending outbox rows with `SKIP LOCKED` and uses deterministic generation-specific RQ job IDs.
+- A worker claims a run with a conditional database update and sets an execution lease longer than the configured RQ job timeout.
+- Successful, retrying, and terminal execution paths clear the lease.
+- The dispatcher reclaims expired `running` rows, marks them `retrying`, increments the outbox dispatch generation, and publishes a new job ID.
+- RQ's scheduler is enabled so delayed bounded retries are promoted.
+- Recovery is at-least-once: research execution and persistence must remain idempotent as the workflow grows. Future external side effects must use their own idempotency keys or transactional outbox records.
+
+Operational entrypoints:
+- API: `uv run uvicorn app.main:app --reload`
+- Dispatcher: `uv run python -m app.workers.dispatcher`
+- Worker: `uv run python -m app.workers.worker`
 
 ## 5. Agent workflow
 

@@ -311,3 +311,28 @@ def test_signal_cannot_reference_evidence_from_another_run_or_source(
     with pytest.raises(IntegrityError):
         db_session.commit()
     db_session.rollback()
+
+
+def test_retryable_all_provider_failure_keeps_run_non_terminal(db_session: Session) -> None:
+    run = ResearchRun(
+        company_name="Example Inc",
+        domain="example.com",
+        objective="recent product launches",
+        status="running",
+    )
+    db_session.add(run)
+    db_session.commit()
+
+    from app.research.service import execute_research_for_run
+
+    result_run = execute_research_for_run(
+        db_session,
+        run.id,
+        FakeProvider(fail_calls={1, 2, 3, 4}),
+        settings(),
+        retryable=True,
+    )
+
+    assert result_run.status == "retrying"
+    assert result_run.completed_at is None
+    assert result_run.error_message == "Search provider attempt failed; retry scheduled."
