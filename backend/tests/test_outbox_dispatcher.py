@@ -121,9 +121,7 @@ def test_dispatcher_recovers_expired_worker_lease_with_new_job_generation(monkey
     assert f"research-{run_id}-1" in jobs
     with factory() as db:
         run = db.get(ResearchRun, run_id)
-        outbox = db.scalar(
-            select(ResearchJobOutbox).where(ResearchJobOutbox.run_id == run_id)
-        )
+        outbox = db.scalar(select(ResearchJobOutbox).where(ResearchJobOutbox.run_id == run_id))
         assert run.status == "retrying"
         assert run.execution_lease_expires_at is None
         assert outbox.dispatch_generation == 1
