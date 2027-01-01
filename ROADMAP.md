@@ -155,7 +155,7 @@ Replace the current Vite placeholder with a Next.js App Router application.
 - PR #16 merged as `41be7cda5c44b320409b29c4c5fcde5fad995127`; persisted lifecycle events and replayable SSE are now implemented.
 - Issue #17 tracks the active bounded LangGraph orchestration slice; graph checkpoints and cancellation remain future M2 work.
 - The current frontend remains a Vite + React placeholder. Next.js migration remains scheduled for M4.
-- M2 is not complete: LangGraph orchestration, persisted execution events/SSE, checkpointing, cancellation, and explicit graph budgets remain to be implemented.
+- M2 is not complete: the initial typed LangGraph planner/policy/retrieval slice is under review in PR #18; PostgreSQL graph checkpointing, cancellation, verification/sufficiency/follow-up/synthesis nodes, and end-to-end runtime/spend budgets remain.
 - M0 historical security follow-up remains tracked separately; do not interpret the current safe working tree as proof that every historical object or external environment was safe.
 
 ## Definition of done for every PR
