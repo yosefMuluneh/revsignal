@@ -14,23 +14,25 @@ def execute_research_job(run_id: str) -> None:
     with SessionLocal() as db:
         claimed_id = db.scalar(
             update(ResearchRun)
-            .where(ResearchRun.id == run_id, ResearchRun.status.in_({"pending", "failed"}))
+            .where(ResearchRun.id == run_id, ResearchRun.status.in_({"pending", "retrying"}))
             .values(status="running", error_message=None, completed_at=None)
             .returning(ResearchRun.id)
         )
         db.commit()
         if claimed_id is None:
             current = db.scalar(select(ResearchRun.status).where(ResearchRun.id == run_id))
-            if current in {"running", "completed", "partial", "no_results"}:
+            if current in {"running", "retrying", "completed", "partial", "no_results"}:
                 return
             if current is None:
                 raise RuntimeError("Queued research run no longer exists.")
             raise RuntimeError(f"Research run cannot be claimed from state: {current}")
 
         settings = get_settings()
-        run = execute_research_for_run(db, run_id, SerperSearchProvider(settings), settings)
-        if run.status == "failed":
-            raise RuntimeError("Research provider failed; the queue will retry this run.")
+        run = execute_research_for_run(
+            db, run_id, SerperSearchProvider(settings), settings, retryable=True
+        )
+        if run.status == "retrying":
+            raise RuntimeError("Research attempt failed; the queue will retry this run.")
 
 
 def mark_research_job_failed(job, connection, exc_type, exc_value, traceback) -> None:
@@ -41,7 +43,7 @@ def mark_research_job_failed(job, connection, exc_type, exc_value, traceback) ->
         return
     with SessionLocal() as db:
         run = db.get(ResearchRun, run_id)
-        if run is not None and run.status in {"pending", "running", "failed"}:
+        if run is not None and run.status in {"pending", "running", "retrying"}:
             run.status = "failed"
             run.error_message = "Research worker exhausted its retry attempts."
             run.completed_at = datetime.now(UTC)
