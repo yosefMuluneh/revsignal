@@ -20,6 +20,8 @@ class Settings(BaseSettings):
     research_provider_max_retries: int = Field(default=2, ge=0, le=5)
     research_results_per_query: int = Field(default=8, ge=1, le=20)
     research_max_queries: int = Field(default=4, ge=1, le=4)
+    research_max_parallel_queries: int = Field(default=4, ge=1, le=4)
+    research_max_total_candidates: int = Field(default=40, ge=1, le=80)
     research_article_fetch_enabled: bool = True
     research_article_fetch_timeout_seconds: float = Field(default=8.0, gt=0, le=30)
     research_article_max_sources: int = Field(default=6, ge=0, le=10)
