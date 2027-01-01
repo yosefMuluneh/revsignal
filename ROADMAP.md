@@ -3,7 +3,7 @@
 > **Product:** Autonomous Market & Revenue Intelligence Platform  
 > **Positioning:** Hybrid market intelligence + revenue intelligence  
 > **Ambition:** Flagship, production-minded AI/agent engineering project  
-> **Current milestone:** M0 security remediation merged; M1 research/signal recovery in progress  
+> **Current milestone:** M2 durable execution and agent orchestration in progress  
 > **Canonical design:** [Product Vision](docs/PRODUCT_VISION.md) · [Architecture](docs/ARCHITECTURE.md)
 
 ## Product objective
@@ -44,7 +44,7 @@ The product is not a generic chatbot. **Research first, verify evidence, reason 
 
 ### M1 — Research and signal foundation
 
-**Status: In progress.** [PR #12](https://github.com/yosefMuluneh/revsignal/pull/12) is merged. It recovered the research engine and deterministic signal extraction, added six migrations, PostgreSQL integration coverage, and dependency-audit CI. Domain/ownership hardening and local verification remain.
+**Status: Implemented baseline.** PRs #12 and #13 are merged, followed by PR #14's durable asynchronous run API. The main branch now contains research retrieval, evidence provenance, deterministic candidate-signal extraction, run summaries/detail APIs, migrations, and PostgreSQL integration coverage. Tenant/workspace ownership remains deferred to M6.
 
 Recover the useful research and deterministic signal work from PRs #8 and #9, but reconstruct it on a fresh branch from secure `main`. Do not merge either historical PR as-is.
 
@@ -90,12 +90,15 @@ Recover the useful research and deterministic signal work from PRs #8 and #9, bu
 
 ### M2 — Durable execution and agent orchestration
 
-- Add Redis-backed job dispatch and independently running Python workers.
-- Implement typed LangGraph state and a single orchestrated research graph.
-- Add planner, plan-policy validation, parallel research, evidence extraction, verification, sufficiency checks, targeted follow-up, and synthesis nodes.
-- Persist graph checkpoints and execution events in PostgreSQL.
-- Add cancellation, idempotency, retries, recovery, and explicit budgets.
-- Stream persisted run events to clients using SSE.
+**Status: In progress.** PR #14 implements the durable execution baseline: Redis/RQ dispatch, separate workers, retry lifecycle, transactional outbox, and recoverable execution leases.
+
+- [x] Add Redis-backed job dispatch and independently running Python workers.
+- [ ] Implement typed LangGraph state and a single orchestrated research graph.
+- [ ] Add planner, plan-policy validation, parallel research, evidence extraction, verification, sufficiency checks, targeted follow-up, and synthesis nodes.
+- [ ] Persist graph checkpoints and execution events in PostgreSQL.
+- [ ] Add cancellation, idempotency, retries, recovery, and explicit budgets.
+- [ ] Stream persisted run events to clients using SSE.
+- [ ] Add event replay/reconnect semantics and lifecycle coverage ([issue #15](https://github.com/yosefMuluneh/revsignal/issues/15)).
 
 **Exit criteria:** interrupted jobs recover safely; execution is bounded, inspectable, and reproducible.
 
@@ -147,11 +150,11 @@ Replace the current Vite placeholder with a Next.js App Router application.
 
 ## Current repository reality
 
-- `main` currently contains the secure Stage 1 foundation, not the research engine or signal extraction.
-- PR #10 is merged.
-- PR #8 (`feature/research-engine`) and PR #9 (`feature/signal-extraction`) have been closed as superseded. All six non-main branch refs have since been force-reset to the current secure main commit; their tips no longer contain the loader. The unsafe commits remain in main ancestry and must be removed by the history rewrite.
-- Their useful research/signal work must be ported selectively to a new branch from current `main`. After recovery, delete the unsafe legacy branch refs.
-- The current frontend is Vite + React. The target frontend is Next.js; migration is scheduled in M4, not silently assumed to exist now.
+- `main` contains the research engine, evidence provenance, deterministic candidate signals, run discovery APIs, and durable asynchronous execution through PR #14.
+- PR #14 merged as `55a2cc8cf3179ec5edf26b36ad4f809191589d36`.
+- The current frontend remains a Vite + React placeholder. Next.js migration remains scheduled for M4.
+- M2 is not complete: LangGraph orchestration, persisted execution events/SSE, checkpointing, cancellation, and explicit graph budgets remain to be implemented.
+- M0 historical security follow-up remains tracked separately; do not interpret the current safe working tree as proof that every historical object or external environment was safe.
 
 ## Definition of done for every PR
 
@@ -169,8 +172,8 @@ Replace the current Vite placeholder with a Next.js App Router application.
 | Milestone | Status |
 |---|---|
 | M0 — Security recovery | Current tree clean; historical loader remains in ancestry; no inspected CI run proves payload execution; history purge and exposure review remain |
-| M1 — Research and signal foundation | In progress — PR #12 merged; domain/API hardening and docs verification remain |
-| M2 — Durable agent execution | Planned |
+| M1 — Research and signal foundation | Implemented baseline — research, evidence, signals, run discovery and asynchronous run API merged |
+| M2 — Durable agent execution | In progress — PR #14 durable queue/worker baseline merged; graph orchestration and persisted events/SSE remain |
 | M3 — Intelligence and opportunities | Planned |
 | M4 — Next.js product application | Planned |
 | M5 — Evaluation and observability | Planned |
