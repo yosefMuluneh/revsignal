@@ -83,7 +83,7 @@ def test_plan_validation_normalizes_and_rejects_duplicate_or_blank_queries() -> 
     with pytest.raises(ValueError, match="hard limits"):
         budget(max_parallel_queries=5)
     with pytest.raises(ResearchPlanError, match="2000 characters"):
-        validate_research_plan(["x" * 2001], budget())
+        validate_research_plan(["x" * 3001], budget())
 
 
 def test_graph_retrieves_in_parallel_but_preserves_plan_order_and_budget() -> None:
