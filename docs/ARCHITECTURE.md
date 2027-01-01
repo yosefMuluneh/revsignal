@@ -119,6 +119,17 @@ Operational entrypoints:
 - Dispatcher: `uv run python -m app.workers.dispatcher`
 - Worker: `uv run python -m app.workers.worker`
 
+
+## 4.2 Persisted research execution events
+
+Research lifecycle events are append-only PostgreSQL records. A run's event stream is replayable from an integer event cursor; the API emits only committed rows and closes after a terminal run state has no remaining events.
+
+- Event records contain a run ID, event type, bounded human-readable message, safe structured payload, and creation timestamp.
+- The event writer participates in the caller's transaction so state changes and their corresponding events commit together.
+- The API exposes `GET /api/v1/research-runs/{run_id}/events` as SSE and accepts the standard `Last-Event-ID` header or an `after_id` query cursor.
+- PostgreSQL remains authoritative. SSE clients poll persisted rows; Redis pub/sub is not used as an event source.
+- Event payloads must not contain credentials, raw provider response bodies, or unrestricted retrieved page content.
+
 ## 5. Agent workflow
 
 One orchestrated graph with specialized nodes is the default. Do not introduce a multi-agent swarm unless evaluation demonstrates a material benefit.

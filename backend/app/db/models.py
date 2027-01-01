@@ -87,6 +87,22 @@ class ResearchJobOutbox(Base):
     run: Mapped[ResearchRun] = relationship(back_populates="outbox_job")
 
 
+class ResearchExecutionEvent(Base):
+    __tablename__ = "research_execution_events"
+    __table_args__ = (Index("ix_research_execution_events_run_id_id", "run_id", "id"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    run_id: Mapped[str] = mapped_column(
+        ForeignKey("research_runs.id", ondelete="CASCADE"), nullable=False
+    )
+    event_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    message: Mapped[str] = mapped_column(String(240), nullable=False)
+    payload: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
 class Source(Base):
     __tablename__ = "sources"
 

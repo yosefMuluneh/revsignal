@@ -5,6 +5,7 @@ from sqlalchemy import and_, or_, select, update
 from app.core.config import get_settings
 from app.db.models import ResearchRun
 from app.db.session import SessionLocal
+from app.research.events import append_research_event
 from app.research.providers import SerperSearchProvider
 from app.research.service import execute_research_for_run
 
@@ -35,6 +36,8 @@ def execute_research_job(run_id: str) -> None:
             )
             .returning(ResearchRun.id)
         )
+        if claimed_id is not None:
+            append_research_event(db, run_id, "claimed", "Research worker claimed the run.")
         db.commit()
         if claimed_id is None:
             current = db.scalar(select(ResearchRun.status).where(ResearchRun.id == run_id))
@@ -64,4 +67,7 @@ def mark_research_job_failed(job, connection, exc_type, exc_value, traceback) ->
             run.error_message = "Research worker exhausted its retry attempts."
             run.completed_at = datetime.now(UTC)
             run.execution_lease_expires_at = None
+            append_research_event(
+                db, run_id, "failed", "Research worker exhausted its retry attempts."
+            )
             db.commit()

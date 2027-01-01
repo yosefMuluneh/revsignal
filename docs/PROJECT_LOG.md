@@ -120,3 +120,12 @@ This is the durable record of project decisions and plan adjustments. Add newest
 ## Architecture decisions
 
 See [docs/ARCHITECTURE.md](ARCHITECTURE.md) for the current target architecture and explicit decision table. Update this log whenever a decision changes or an implementation choice is finalized.
+
+
+## 2027-01-01 — PR #14 merged; M2 execution events/SSE slice started
+
+**PR #14:** Squash-merged durable background research execution as `55a2cc8cf3179ec5edf26b36ad4f809191589d36`. The merged baseline includes the PostgreSQL transactional outbox, Redis/RQ dispatcher and worker, retry lifecycle, execution leases, and lease recovery. Local verification on the PR head: Alembic at `20270101_09`, Ruff lint/format clean, and 96 passed / 1 skipped. Four GitHub backend/frontend checks passed. The full parent-worker process-group crash smoke test was inconclusive; the PR description records this limitation rather than claiming a successful runtime test.
+
+**Next slice:** Issue [#15](https://github.com/yosefMuluneh/revsignal/issues/15), branch `feature/research-execution-events-sse`.
+
+**Implementation in progress:** Add append-only PostgreSQL research lifecycle events, write them in the same transactions as run state changes, and expose replayable run-scoped SSE using integer event cursors and `Last-Event-ID`. PostgreSQL remains the source of truth; no Redis pub/sub dependency is introduced. LangGraph orchestration and checkpointing remain subsequent M2 work.
