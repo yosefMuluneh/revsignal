@@ -82,6 +82,8 @@ def test_plan_validation_normalizes_and_rejects_duplicate_or_blank_queries() -> 
         budget(max_total_candidates=0)
     with pytest.raises(ValueError, match="hard limits"):
         budget(max_parallel_queries=5)
+    with pytest.raises(ResearchPlanError, match="2000 characters"):
+        validate_research_plan(["x" * 2001], budget())
 
 
 def test_graph_retrieves_in_parallel_but_preserves_plan_order_and_budget() -> None:
@@ -136,3 +138,10 @@ def test_graph_returns_empty_candidates_when_all_provider_calls_fail() -> None:
     assert result["successful_queries"] == 0
     assert result["failed_queries"] == len(result["queries"])
     assert result["candidates"] == []
+
+
+
+def test_graph_exposes_the_expected_single_workflow_nodes() -> None:
+    graph = build_research_graph(FakeProvider(), budget())
+
+    assert {"plan", "validate_plan", "retrieve"}.issubset(graph.get_graph().nodes)
