@@ -5,10 +5,10 @@ from datetime import UTC, datetime
 from redis.exceptions import RedisError
 from rq.exceptions import NoSuchJobError
 from rq.job import Job
-from sqlalchemy import select
+from sqlalchemy import or_, select
 
 from app.core.config import get_settings
-from app.db.models import ResearchJobOutbox
+from app.db.models import ResearchJobOutbox, ResearchRun
 from app.db.session import SessionLocal
 from app.workers.jobs import execute_research_job, mark_research_job_failed
 from app.workers.queue import get_redis_connection, get_research_queue, research_retry_policy
@@ -23,6 +23,34 @@ def dispatch_pending_jobs(batch_size: int = 50) -> int:
     queue = get_research_queue(connection)
     try:
         with SessionLocal.begin() as db:
+            now = datetime.now(UTC)
+            stale_runs = db.scalars(
+                select(ResearchRun)
+                .where(
+                    ResearchRun.status == "running",
+                    or_(
+                        ResearchRun.execution_lease_expires_at.is_(None),
+                        ResearchRun.execution_lease_expires_at <= now,
+                    ),
+                )
+                .order_by(ResearchRun.started_at, ResearchRun.id)
+                .limit(batch_size)
+                .with_for_update(skip_locked=True)
+            ).all()
+            for stale_run in stale_runs:
+                outbox = db.scalar(
+                    select(ResearchJobOutbox)
+                    .where(ResearchJobOutbox.run_id == stale_run.id)
+                    .with_for_update()
+                )
+                if outbox is None:
+                    continue
+                stale_run.status = "retrying"
+                stale_run.execution_lease_expires_at = None
+                outbox.dispatched_at = None
+                outbox.dispatch_generation += 1
+                outbox.last_dispatch_error = "Previous worker lease expired; recovery scheduled."
+
             rows = db.scalars(
                 select(ResearchJobOutbox)
                 .where(ResearchJobOutbox.dispatched_at.is_(None))
@@ -31,7 +59,7 @@ def dispatch_pending_jobs(batch_size: int = 50) -> int:
                 .with_for_update(skip_locked=True)
             ).all()
             for row in rows:
-                job_id = f"research-{row.run_id}"
+                job_id = f"research-{row.run_id}-{row.dispatch_generation}"
                 try:
                     try:
                         Job.fetch(job_id, connection=connection)
