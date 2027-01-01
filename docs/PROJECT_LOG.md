@@ -146,4 +146,4 @@ See [docs/ARCHITECTURE.md](ARCHITECTURE.md) for the current target architecture 
 - Persist safe graph-step event metadata through the PostgreSQL event writer.
 - Add graph-level tests for policy validation, concurrency, deterministic ordering, candidate caps, and provider failure behavior.
 
-**Explicit remaining M2 work:** PostgreSQL graph checkpointing, cancellation, evidence extraction/verification/sufficiency/follow-up/synthesis graph nodes, and end-to-end runtime/spend budgets. No LLM planner or multi-agent swarm is introduced in this slice.
+**Explicit remaining M2 work:** [Issue #19](https://github.com/yosefMuluneh/revsignal/issues/19) tracks PostgreSQL graph checkpointing and cooperative cancellation. Evidence extraction/verification/sufficiency/follow-up/synthesis graph nodes and end-to-end runtime/spend budgets also remain. No LLM planner or multi-agent swarm is introduced in this slice.
