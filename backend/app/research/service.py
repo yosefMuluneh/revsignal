@@ -15,8 +15,8 @@ from app.db.models import (
 )
 from app.research.article_fetcher import ArticleFetchResult, fetch_article
 from app.research.events import append_research_event
-from app.research.normalization import canonicalize_url, extract_domain
 from app.research.graph import ResearchExecutionBudget, ResearchGraphEvent, build_research_graph
+from app.research.normalization import canonicalize_url, extract_domain
 from app.research.providers import SearchProvider, SearchProviderError
 from app.research.ranking import score_search_result
 from app.research.schemas import ResearchRequest, SourceResult
