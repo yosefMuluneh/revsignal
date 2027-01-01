@@ -1,4 +1,5 @@
 from datetime import UTC, datetime
+from threading import Lock
 
 import pytest
 from sqlalchemy import create_engine, event, select
@@ -29,10 +30,13 @@ class FakeProvider:
         self.results = results
         self.fail_calls = set(fail_calls)
         self.calls = 0
+        self.lock = Lock()
 
     def search(self, query: str, limit: int) -> list[SourceResult]:
-        self.calls += 1
-        if self.calls in self.fail_calls:
+        with self.lock:
+            self.calls += 1
+            call_number = self.calls
+        if call_number in self.fail_calls:
             raise SearchProviderError("provider unavailable")
         return list(self.results or [])[:limit]
 
@@ -337,7 +341,6 @@ def test_retryable_all_provider_failure_keeps_run_non_terminal(db_session: Sessi
     assert result_run.status == "retrying"
     assert result_run.completed_at is None
     assert result_run.error_message == "Search provider attempt failed; retry scheduled."
-
 
 
 def test_research_graph_persists_safe_step_events_with_run_results(db_session: Session) -> None:
