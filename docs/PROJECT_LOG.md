@@ -19,7 +19,7 @@
 - Dispatcher: `uv run python -m app.workers.dispatcher`
 - Worker: `uv run python -m app.workers.worker`
 
-**Verification status:** Implementation committed for local verification. Run Ruff, formatting, the full pytest suite, fresh PostgreSQL migrations, and a real Redis/worker smoke test before merge. Do not treat this entry as evidence those checks have passed.
+**Retry-state correction (2027-01-01):** Added the non-terminal `retrying` state. A failed worker attempt now persists `retrying` with no `completed_at`, allowing the next RQ delivery to claim the run. Only the RQ terminal failure callback changes an exhausted run to `failed`. Added service and worker regression tests for repeated attempts and terminal exhaustion. The migration extends the research-run status constraint.
 
 ## 2026-12-31 — Research run discovery API
 
