@@ -17,6 +17,25 @@
 ---
 
 
+## 2026-12-31 — Durable research job foundation (M2)
+
+**Change:** Replaced synchronous HTTP research execution with HTTP 202 acceptance, PostgreSQL-backed transactional outbox records, Redis/RQ dispatch, and a separate worker entrypoint. The research service executes persisted runs; the API can accept work without Redis being available.
+
+**Reliability decisions:**
+- ResearchRun and ResearchJobOutbox are committed in one database transaction.
+- The dispatcher locks pending outbox rows with `SKIP LOCKED` and uses deterministic generation-specific RQ job IDs.
+- If Redis enqueue succeeds but the dispatcher transaction fails, the same generation is fetched on replay rather than enqueued twice.
+- Workers claim runs through a conditional database update. Provider failures remain retrying until RQ exhausts its bounded retries; the terminal callback records failed.
+- RQ retries twice at bounded intervals, and its scheduler is enabled by the worker entrypoint.
+- The synchronous service entrypoint remains for deterministic service tests and internal callers.
+
+**Operational commands:**
+- Start infrastructure: `docker compose up -d db redis`
+- Apply migrations: `cd backend && uv run alembic upgrade head`
+- API: `uv run uvicorn app.main:app --reload`
+- Dispatcher: `uv run python -m app.workers.dispatcher`
+- Worker: `uv run python -m app.workers.worker`
+
 ## 2026-12-31 — Research run discovery API
 
 **Change:** Added a lightweight research-run history endpoint at `GET /api/v1/research-runs/summary`. It supports status and company-name filters, bounded pagination, total-result metadata, and per-run source/evidence/signal counts. The endpoint returns run metadata only; it does not load or serialize evidence text, source records, or signal payloads.
