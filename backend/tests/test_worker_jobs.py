@@ -38,7 +38,9 @@ def test_worker_retries_keep_run_non_terminal_until_exhausted(monkeypatch) -> No
         return SimpleNamespace(status="retrying")
 
     monkeypatch.setattr(jobs, "SessionLocal", factory)
-    monkeypatch.setattr(jobs, "get_settings", lambda: object())
+    monkeypatch.setattr(
+        jobs, "get_settings", lambda: SimpleNamespace(research_job_timeout_seconds=900)
+    )
     monkeypatch.setattr(jobs, "SerperSearchProvider", lambda settings: object())
     monkeypatch.setattr(jobs, "execute_research_for_run", retryable_attempt)
 
@@ -48,6 +50,7 @@ def test_worker_retries_keep_run_non_terminal_until_exhausted(monkeypatch) -> No
         first_attempt = db.get(ResearchRun, run_id)
         assert first_attempt.status == "retrying"
         assert first_attempt.completed_at is None
+        assert first_attempt.execution_lease_expires_at is None
 
     with pytest.raises(RuntimeError, match="queue will retry"):
         jobs.execute_research_job(run_id)
