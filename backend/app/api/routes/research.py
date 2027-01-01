@@ -1,9 +1,19 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+import json
+import time
+
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response
+from fastapi.responses import StreamingResponse
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
-from app.db.models import EvidenceRecord, ResearchRun, ResearchRunSource, SignalRecord
-from app.db.session import get_db
+from app.db.models import (
+    EvidenceRecord,
+    ResearchExecutionEvent,
+    ResearchRun,
+    ResearchRunSource,
+    SignalRecord,
+)
+from app.db.session import SessionLocal, get_db
 from app.research.schemas import (
     ResearchRequest,
     ResearchRunPageResponse,
@@ -200,3 +210,75 @@ def get_research_run(run_id: str, db: Session = Depends(get_db)) -> dict:
     if run is None:
         raise HTTPException(status_code=404, detail="Research run not found.")
     return to_response(run)
+
+
+
+@router.get("/{run_id}/events")
+def stream_research_run_events(
+    run_id: str,
+    after_id: int = Query(default=0, ge=0),
+    last_event_id: str | None = Header(default=None, alias="Last-Event-ID"),
+    db: Session = Depends(get_db),
+) -> StreamingResponse:
+    """Replay persisted lifecycle events, then stream newly committed events."""
+    if db.get(ResearchRun, run_id) is None:
+        raise HTTPException(status_code=404, detail="Research run not found.")
+    cursor = after_id
+    if last_event_id is not None:
+        try:
+            cursor = max(cursor, int(last_event_id))
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail="Last-Event-ID must be an integer.") from exc
+        if cursor < 0:
+            raise HTTPException(status_code=400, detail="Last-Event-ID must be non-negative.")
+
+    def event_stream():
+        nonlocal cursor
+        last_heartbeat = time.monotonic()
+        terminal_statuses = {"completed", "partial", "no_results", "failed"}
+        while True:
+            with SessionLocal() as stream_db:
+                run = stream_db.get(ResearchRun, run_id)
+                if run is None:
+                    return
+                status = run.status
+                events = stream_db.scalars(
+                    select(ResearchExecutionEvent)
+                    .where(
+                        ResearchExecutionEvent.run_id == run_id,
+                        ResearchExecutionEvent.id > cursor,
+                    )
+                    .order_by(ResearchExecutionEvent.id)
+                    .limit(100)
+                ).all()
+                serialized = [
+                    {
+                        "id": event.id,
+                        "type": event.event_type,
+                        "message": event.message,
+                        "payload": event.payload,
+                        "created_at": event.created_at.isoformat(),
+                    }
+                    for event in events
+                ]
+            if serialized:
+                for event in serialized:
+                    cursor = event["id"]
+                    yield (
+                        f"id: {cursor}\\n"
+                        f"event: {event['type']}\\n"
+                        f"data: {json.dumps(event, separators=(',', ':'))}\\n\\n"
+                    )
+                last_heartbeat = time.monotonic()
+            elif status in terminal_statuses:
+                return
+            elif time.monotonic() - last_heartbeat >= 15:
+                yield ": keep-alive\\n\\n"
+                last_heartbeat = time.monotonic()
+            time.sleep(1)
+
+    return StreamingResponse(
+        event_stream(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
