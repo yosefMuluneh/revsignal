@@ -187,6 +187,8 @@ Replace the current Vite placeholder with a Next.js App Router application.
 - [Stage 1 foundation](https://github.com/yosefMuluneh/revsignal/issues/1)
 - [Research engine](https://github.com/yosefMuluneh/revsignal/issues/2)
 - [Bounded LangGraph agent](https://github.com/yosefMuluneh/revsignal/issues/3)
+- [M2 typed LangGraph orchestration](https://github.com/yosefMuluneh/revsignal/issues/17)
+- [M2 PostgreSQL graph checkpointing and cancellation](https://github.com/yosefMuluneh/revsignal/issues/19)
 - [Intelligence generation](https://github.com/yosefMuluneh/revsignal/issues/4)
 - [Product experience](https://github.com/yosefMuluneh/revsignal/issues/5)
 - [Production hardening](https://github.com/yosefMuluneh/revsignal/issues/6)
