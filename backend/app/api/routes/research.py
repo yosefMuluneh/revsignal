@@ -217,11 +217,13 @@ def stream_research_run_events(
     run_id: str,
     after_id: int = Query(default=0, ge=0),
     last_event_id: str | None = Header(default=None, alias="Last-Event-ID"),
-    db: Session = Depends(get_db),
 ) -> StreamingResponse:
     """Replay persisted lifecycle events, then stream newly committed events."""
-    if db.get(ResearchRun, run_id) is None:
-        raise HTTPException(status_code=404, detail="Research run not found.")
+    # Validate with a short-lived session; do not pin a DB connection for the
+    # lifetime of the streaming response.
+    with SessionLocal() as db:
+        if db.get(ResearchRun, run_id) is None:
+            raise HTTPException(status_code=404, detail="Research run not found.")
     cursor = after_id
     if last_event_id is not None:
         try:
