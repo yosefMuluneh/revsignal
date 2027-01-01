@@ -56,9 +56,7 @@ def test_worker_retries_keep_run_non_terminal_until_exhausted(monkeypatch) -> No
         assert second_attempt.status == "retrying"
         assert second_attempt.completed_at is None
 
-    jobs.mark_research_job_failed(
-        SimpleNamespace(args=(run_id,)), None, None, None, None
-    )
+    jobs.mark_research_job_failed(SimpleNamespace(args=(run_id,)), None, None, None, None)
     with factory() as db:
         terminal_run = db.scalar(select(ResearchRun).where(ResearchRun.id == run_id))
         assert terminal_run.status == "failed"

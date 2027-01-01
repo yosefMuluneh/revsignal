@@ -13,14 +13,13 @@ def upgrade() -> None:
     op.create_check_constraint(
         "ck_research_runs_status",
         "research_runs",
-        "status IN ('pending', 'running', 'retrying', 'completed', 'partial', 'no_results', 'failed')",
+        "status IN ('pending', 'running', 'retrying', 'completed', "
+        "'partial', 'no_results', 'failed')",
     )
 
 
 def downgrade() -> None:
-    op.execute(
-        "UPDATE research_runs SET status = 'failed' WHERE status = 'retrying'"
-    )
+    op.execute("UPDATE research_runs SET status = 'failed' WHERE status = 'retrying'")
     op.drop_constraint("ck_research_runs_status", "research_runs", type_="check")
     op.create_check_constraint(
         "ck_research_runs_status",

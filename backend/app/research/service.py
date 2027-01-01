@@ -252,9 +252,7 @@ def execute_research_for_run(
         run = db.get(ResearchRun, run_id)
         run.status = "retrying" if retryable else "failed"
         run.error_message = (
-            "Search provider attempt failed; retry scheduled."
-            if retryable
-            else str(exc)[:240]
+            "Search provider attempt failed; retry scheduled." if retryable else str(exc)[:240]
         )
         run.completed_at = None if retryable else datetime.now(UTC)
         db.commit()
@@ -262,8 +260,10 @@ def execute_research_for_run(
         db.rollback()
         run = db.get(ResearchRun, run_id)
         run.status = "retrying" if retryable else "failed"
-        run.error_message = "Research attempt failed; retry scheduled." if retryable else (
-            "Research failed due to an unexpected internal error."
+        run.error_message = (
+            "Research attempt failed; retry scheduled."
+            if retryable
+            else ("Research failed due to an unexpected internal error.")
         )
         run.completed_at = None if retryable else datetime.now(UTC)
         db.commit()

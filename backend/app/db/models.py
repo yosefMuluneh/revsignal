@@ -31,7 +31,8 @@ class ResearchRun(Base):
     __tablename__ = "research_runs"
     __table_args__ = (
         CheckConstraint(
-            "status IN ('pending', 'running', 'retrying', 'completed', 'partial', 'no_results', 'failed')",
+            "status IN ('pending', 'running', 'retrying', 'completed', "
+            "'partial', 'no_results', 'failed')",
             name="ck_research_runs_status",
         ),
     )
