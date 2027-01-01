@@ -1,9 +1,9 @@
 from types import SimpleNamespace
 
+import pytest
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
-import pytest
 
 from app.db.base import Base
 from app.db.models import ResearchRun
