@@ -8,7 +8,7 @@
 - ResearchRun and ResearchJobOutbox are committed in one database transaction; the API never depends on Redis availability to accept a valid run.
 - A separate dispatcher polls pending outbox rows, locks rows with skip-locked semantics, and publishes stable `research-{run_id}` job IDs.
 - If Redis enqueue succeeds but the dispatcher transaction fails, the next cycle fetches the same retained RQ job instead of publishing another copy.
-- Worker execution claims only pending/failed rows using a conditional UPDATE. Duplicate deliveries observing running or terminal states return without re-running research.
+- Worker execution claims pending/retrying rows using a conditional UPDATE. Failed attempts remain retrying until RQ exhausts its bounded retries; duplicate deliveries observing running or terminal states return without re-running research.
 - RQ retries unexpected worker exceptions twice with bounded intervals. The terminal callback stores a generic error rather than leaking provider responses or credentials.
 - Existing synchronous service entrypoint remains for deterministic service-level tests; the HTTP API uses only the asynchronous path.
 
