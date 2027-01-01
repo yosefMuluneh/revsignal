@@ -26,6 +26,7 @@ def dispatch_pending_jobs(batch_size: int = 50) -> int:
             now = datetime.now(UTC)
             stale_runs = db.scalars(
                 select(ResearchRun)
+                .join(ResearchJobOutbox, ResearchJobOutbox.run_id == ResearchRun.id)
                 .where(
                     ResearchRun.status == "running",
                     or_(
@@ -50,6 +51,11 @@ def dispatch_pending_jobs(batch_size: int = 50) -> int:
                 outbox.dispatched_at = None
                 outbox.dispatch_generation += 1
                 outbox.last_dispatch_error = "Previous worker lease expired; recovery scheduled."
+                logger.warning(
+                    "Recovered expired research lease for run %s (generation %s)",
+                    stale_run.id,
+                    outbox.dispatch_generation,
+                )
 
             rows = db.scalars(
                 select(ResearchJobOutbox)
