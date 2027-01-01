@@ -109,9 +109,7 @@ def test_dispatcher_recovers_expired_worker_lease_with_new_job_generation(monkey
         run = db.get(ResearchRun, run_id)
         run.status = "running"
         run.execution_lease_expires_at = datetime.now(UTC) - timedelta(seconds=1)
-        outbox = db.scalar(
-            select(ResearchJobOutbox).where(ResearchJobOutbox.run_id == run_id)
-        )
+        outbox = db.scalar(select(ResearchJobOutbox).where(ResearchJobOutbox.run_id == run_id))
         outbox.dispatched_at = datetime.now(UTC)
 
     monkeypatch.setattr(dispatcher, "SessionLocal", factory)
