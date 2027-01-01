@@ -1,7 +1,7 @@
 """Add recoverable execution leases and outbox dispatch generations."""
 
-from alembic import op
 import sqlalchemy as sa
+from alembic import op
 
 revision = "20270101_09"
 down_revision = "20270101_08"
@@ -26,7 +26,7 @@ def upgrade() -> None:
     # Give already-running jobs a full bounded execution window before recovery.
     op.execute(
         "UPDATE research_runs "
-        "SET execution_lease_expires_at = now() + interval '16 minutes' "
+        "SET execution_lease_expires_at = now() + interval '61 minutes' "
         "WHERE status = 'running'"
     )
     op.create_index(
