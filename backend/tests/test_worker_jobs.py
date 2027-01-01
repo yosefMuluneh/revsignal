@@ -3,6 +3,7 @@ from types import SimpleNamespace
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
+import pytest
 
 from app.db.base import Base
 from app.db.models import ResearchRun
@@ -40,8 +41,6 @@ def test_worker_retries_keep_run_non_terminal_until_exhausted(monkeypatch) -> No
     monkeypatch.setattr(jobs, "get_settings", lambda: object())
     monkeypatch.setattr(jobs, "SerperSearchProvider", lambda settings: object())
     monkeypatch.setattr(jobs, "execute_research_for_run", retryable_attempt)
-
-    import pytest
 
     with pytest.raises(RuntimeError, match="queue will retry"):
         jobs.execute_research_job(run_id)
