@@ -28,6 +28,13 @@ class ResearchExecutionBudget:
             self.max_total_candidates,
         ) < 1:
             raise ValueError("Research execution budget values must all be positive.")
+        if (
+            self.max_queries > 4
+            or self.results_per_query > 20
+            or self.max_parallel_queries > 4
+            or self.max_total_candidates > 80
+        ):
+            raise ValueError("Research execution budget exceeds the supported hard limits.")
 
 
 class ResearchGraphEvent(TypedDict):
@@ -88,11 +95,12 @@ def build_research_graph(
     """Build one deterministic graph with bounded parallel provider calls."""
 
     def plan_node(state: ResearchGraphState) -> dict[str, Any]:
+        active_budget = state.get("budget", budget)
         queries = build_research_queries(
             state["company_name"],
             state.get("domain"),
             state["objective"],
-            budget.max_queries,
+            active_budget.max_queries,
         )
         return {
             "queries": queries,
@@ -106,7 +114,8 @@ def build_research_graph(
         }
 
     def policy_node(state: ResearchGraphState) -> dict[str, Any]:
-        queries = validate_research_plan(state.get("queries", []), budget)
+        active_budget = state.get("budget", budget)
+        queries = validate_research_plan(state.get("queries", []), active_budget)
         return {
             "queries": queries,
             "execution_events": state.get("execution_events", [])
@@ -121,18 +130,19 @@ def build_research_graph(
 
     def retrieve_node(state: ResearchGraphState) -> dict[str, Any]:
         queries = state["queries"]
+        active_budget = state.get("budget", budget)
 
         def search_one(query: str) -> tuple[str, list[SourceResult], bool]:
             try:
-                results = provider.search(query, budget.results_per_query)
-                return query, results[: budget.results_per_query], False
+                results = provider.search(query, active_budget.results_per_query)
+                return query, results[: active_budget.results_per_query], False
             except SearchProviderError:
                 return query, [], True
 
         # executor.map preserves plan order, so persisted source ordering remains
         # deterministic even though provider requests execute concurrently.
         with ThreadPoolExecutor(
-            max_workers=min(budget.max_parallel_queries, len(queries)),
+            max_workers=min(active_budget.max_parallel_queries, len(queries)),
             thread_name_prefix="revsignal-search",
         ) as executor:
             outcomes = list(executor.map(search_one, queries))
@@ -146,7 +156,7 @@ def build_research_graph(
                 continue
             successful_queries += 1
             for position, result in enumerate(results, start=1):
-                if len(candidates) >= budget.max_total_candidates:
+                if len(candidates) >= active_budget.max_total_candidates:
                     break
                 candidates.append(
                     {
