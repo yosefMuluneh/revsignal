@@ -136,7 +136,6 @@ def test_graph_returns_empty_candidates_when_all_provider_calls_fail() -> None:
     assert result["candidates"] == []
 
 
-
 def test_graph_exposes_the_expected_single_workflow_nodes() -> None:
     graph = build_research_graph(FakeProvider(), budget())
 
