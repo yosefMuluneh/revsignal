@@ -14,6 +14,7 @@ from app.db.models import (
     Source,
 )
 from app.research.article_fetcher import ArticleFetchResult, fetch_article
+from app.research.events import append_research_event
 from app.research.normalization import canonicalize_url, extract_domain
 from app.research.providers import SearchProvider, SearchProviderError
 from app.research.queries import build_research_queries
@@ -82,6 +83,7 @@ def create_pending_research_run(db: Session, request: ResearchRequest) -> Resear
     db.add(run)
     db.flush()
     db.add(ResearchJobOutbox(run_id=run.id))
+    append_research_event(db, run.id, "queued", "Research run accepted and queued.")
     db.commit()
     db.refresh(run)
     return run
@@ -247,6 +249,10 @@ def execute_research_for_run(
             )
         run.completed_at = None if run.status == "retrying" else datetime.now(UTC)
         run.execution_lease_expires_at = None
+        append_research_event(
+            db, run.id, run.status, f"Research run {run.status.replace('_', ' ')}.",
+            {"source_count": len(run.sources), "evidence_count": len(run.evidence), "signal_count": len(run.signals)},
+        )
         db.commit()
     except SearchProviderError as exc:
         db.rollback()
@@ -257,6 +263,7 @@ def execute_research_for_run(
         )
         run.completed_at = None if retryable else datetime.now(UTC)
         run.execution_lease_expires_at = None
+        append_research_event(db, run.id, run.status, run.error_message or "Research attempt failed.")
         db.commit()
     except Exception:
         db.rollback()
@@ -269,6 +276,7 @@ def execute_research_for_run(
         )
         run.completed_at = None if retryable else datetime.now(UTC)
         run.execution_lease_expires_at = None
+        append_research_event(db, run.id, run.status, run.error_message or "Research attempt failed.")
         db.commit()
         raise
     return _load_run(db, run_id)
