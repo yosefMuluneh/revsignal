@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 
 
 def dispatch_pending_jobs(batch_size: int = 50) -> int:
-    """Publish committed outbox rows. Stable RQ IDs make crash-after-enqueue replay safe."""
+    """Publish committed jobs and recover runs whose bounded worker lease expired."""
     dispatched = 0
     connection = get_redis_connection()
     queue = get_research_queue(connection)
