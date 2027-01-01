@@ -231,7 +231,9 @@ def stream_research_run_events(
                 raise ValueError
             cursor = max(cursor, parsed_last_event_id)
         except ValueError as exc:
-            raise HTTPException(status_code=400, detail="Last-Event-ID must be an integer.") from exc
+            raise HTTPException(
+                status_code=400, detail="Last-Event-ID must be an integer."
+            ) from exc
         if cursor < 0:
             raise HTTPException(status_code=400, detail="Last-Event-ID must be non-negative.")
 
@@ -268,15 +270,15 @@ def stream_research_run_events(
                 for event in serialized:
                     cursor = event["id"]
                     yield (
-                        f"id: {cursor}\\n"
-                        f"event: {event['type']}\\n"
-                        f"data: {json.dumps(event, separators=(',', ':'))}\\n\\n"
+                        f"id: {cursor}\n"
+                        f"event: {event['type']}\n"
+                        f"data: {json.dumps(event, separators=(',', ':'))}\n\n"
                     )
                 last_heartbeat = time.monotonic()
             elif status in terminal_statuses:
                 return
             elif time.monotonic() - last_heartbeat >= 15:
-                yield ": keep-alive\\n\\n"
+                yield ": keep-alive\n\n"
                 last_heartbeat = time.monotonic()
             time.sleep(1)
 
