@@ -87,7 +87,6 @@ def test_dispatcher_leaves_outbox_pending_when_redis_is_unavailable(monkeypatch)
     engine.dispose()
 
 
-
 def test_dispatcher_recovers_expired_worker_lease_with_new_job_generation(monkeypatch) -> None:
     engine, factory, run_id = _database()
     jobs = {}
