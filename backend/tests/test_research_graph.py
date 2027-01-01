@@ -78,6 +78,10 @@ def test_plan_validation_normalizes_and_rejects_duplicate_or_blank_queries() -> 
         validate_research_plan(["Example launch", " example LAUNCH "], budget())
     with pytest.raises(ResearchPlanError, match="query budget"):
         validate_research_plan(["one", "two", "three"], budget(max_queries=2))
+    with pytest.raises(ValueError, match="positive"):
+        budget(max_total_candidates=0)
+    with pytest.raises(ValueError, match="hard limits"):
+        budget(max_parallel_queries=5)
 
 
 def test_graph_retrieves_in_parallel_but_preserves_plan_order_and_budget() -> None:
