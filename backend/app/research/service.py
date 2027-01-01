@@ -268,6 +268,7 @@ def execute_research_for_run(
             else ("Research failed due to an unexpected internal error.")
         )
         run.completed_at = None if retryable else datetime.now(UTC)
+        run.execution_lease_expires_at = None
         db.commit()
         raise
     return _load_run(db, run_id)
