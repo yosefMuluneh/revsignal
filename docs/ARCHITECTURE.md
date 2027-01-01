@@ -140,8 +140,8 @@ The target product is a premium enterprise intelligence workstation. Core layout
 - The outbox row is committed in the same transaction as a pending research run.
 - The dispatcher locks pending outbox rows, publishes stable job IDs, then records dispatch completion.
 - A crash after Redis enqueue but before the DB commit is safe to replay while the RQ job remains retained; the stable ID prevents a second queued job.
-- Worker status transitions are guarded by a conditional database update, so duplicate delivery cannot execute an already-running or terminal run.
-- RQ retries unexpected worker exceptions twice with bounded delays; a terminal failure callback records a safe error message.
+- Worker status transitions are guarded by a conditional database update, so duplicate delivery cannot execute an already-running or terminal run. A failed attempt uses the non-terminal `retrying` state and remains claimable by the next RQ delivery.
+- RQ retries unexpected worker exceptions twice with bounded delays; only the terminal failure callback changes an exhausted run to `failed` and records a safe error message.
 - A dispatcher outage does not lose jobs: undispatched outbox rows remain in PostgreSQL for later delivery.
 - Monitor Redis availability, oldest pending outbox age, dispatch failures, worker queue depth, retries, and research run duration.
 
