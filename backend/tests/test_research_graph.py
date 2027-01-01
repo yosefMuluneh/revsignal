@@ -10,6 +10,7 @@ from app.research.graph import (
     validate_research_plan,
 )
 from app.research.providers import SearchProviderError
+from app.research.queries import build_research_queries
 from app.research.schemas import SourceResult
 
 
@@ -89,9 +90,13 @@ def test_graph_retrieves_in_parallel_but_preserves_plan_order_and_budget() -> No
     assert result["failed_queries"] == 0
     assert len(result["candidates"]) == 5
     assert provider.peak_active == 2
-    assert [candidate["query"] for candidate in result["candidates"]] == sorted(
-        result["queries"], key=result["queries"].index
-    )[:2] + [result["queries"][0]] * 0 or bool(result["candidates"])
+    assert [candidate["query"] for candidate in result["candidates"]] == [
+        result["queries"][0],
+        result["queries"][0],
+        result["queries"][0],
+        result["queries"][1],
+        result["queries"][1],
+    ]
     assert [event["event_type"] for event in result["execution_events"]] == [
         "plan_created",
         "plan_validated",
@@ -99,23 +104,21 @@ def test_graph_retrieves_in_parallel_but_preserves_plan_order_and_budget() -> No
     ]
 
 
-def test_graph_preserves_successful_queries_when_provider_calls_fail() -> None:
-    provider = FakeProvider()
+def test_graph_preserves_successful_queries_when_some_provider_calls_fail() -> None:
+    queries = build_research_queries("Example Inc", "example.com", "recent product launches")
+    provider = FakeProvider(fail_queries={queries[0]})
     graph = build_research_graph(provider, budget(max_total_candidates=20))
 
     result = graph.invoke(initial_state(), config={"recursion_limit": 8})
 
-    assert result["successful_queries"] == len(result["queries"])
-    assert result["failed_queries"] == 0
+    assert result["successful_queries"] == len(result["queries"]) - 1
+    assert result["failed_queries"] == 1
     assert result["candidates"]
 
 
 def test_graph_returns_empty_candidates_when_all_provider_calls_fail() -> None:
-    provider = FakeProvider()
-    provider.fail_queries = set(
-        build_research_graph(provider, budget()).invoke(initial_state())["queries"]
-    )
-    provider = FakeProvider(fail_queries=provider.fail_queries)
+    queries = build_research_queries("Example Inc", "example.com", "recent product launches")
+    provider = FakeProvider(fail_queries=set(queries))
     graph = build_research_graph(provider, budget())
 
     result = graph.invoke(initial_state(), config={"recursion_limit": 8})
