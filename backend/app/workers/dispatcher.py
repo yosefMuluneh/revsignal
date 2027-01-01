@@ -53,7 +53,10 @@ def dispatch_pending_jobs(batch_size: int = 50) -> int:
                 outbox.dispatch_generation += 1
                 outbox.last_dispatch_error = "Previous worker lease expired; recovery scheduled."
                 append_research_event(
-                    db, stale_run.id, "recovered", "Expired worker lease recovered; retry scheduled.",
+                    db,
+                    stale_run.id,
+                    "recovered",
+                    "Expired worker lease recovered; retry scheduled.",
                     {"dispatch_generation": outbox.dispatch_generation},
                 )
                 logger.warning(
@@ -87,7 +90,10 @@ def dispatch_pending_jobs(batch_size: int = 50) -> int:
                     row.dispatched_at = datetime.now(UTC)
                     row.last_dispatch_error = None
                     append_research_event(
-                        db, row.run_id, "dispatched", "Research job dispatched to the worker queue.",
+                        db,
+                        row.run_id,
+                        "dispatched",
+                        "Research job dispatched to the worker queue.",
                         {"dispatch_generation": row.dispatch_generation},
                     )
                     dispatched += 1
