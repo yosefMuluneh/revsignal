@@ -107,7 +107,7 @@ class SignalResponse(BaseModel):
     extraction_method: str
 
 
-ResearchRunStatus = Literal["pending", "running", "completed", "partial", "no_results", "failed"]
+ResearchRunStatus = Literal["pending", "running", "retrying", "completed", "partial", "no_results", "failed"]
 
 
 class ResearchRunSummaryResponse(BaseModel):
