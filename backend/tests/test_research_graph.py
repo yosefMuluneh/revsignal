@@ -105,11 +105,14 @@ def test_graph_retrieves_in_parallel_but_preserves_plan_order_and_budget() -> No
 
 
 def test_graph_preserves_successful_queries_when_some_provider_calls_fail() -> None:
-    queries = build_research_queries("Example Inc", "example.com", "recent product launches")
+    state = initial_state()
+    queries = build_research_queries(
+        state["company_name"], state["domain"], state["objective"], budget().max_queries
+    )
     provider = FakeProvider(fail_queries={queries[0]})
     graph = build_research_graph(provider, budget(max_total_candidates=20))
 
-    result = graph.invoke(initial_state(), config={"recursion_limit": 8})
+    result = graph.invoke(state, config={"recursion_limit": 8})
 
     assert result["successful_queries"] == len(result["queries"]) - 1
     assert result["failed_queries"] == 1
@@ -117,11 +120,14 @@ def test_graph_preserves_successful_queries_when_some_provider_calls_fail() -> N
 
 
 def test_graph_returns_empty_candidates_when_all_provider_calls_fail() -> None:
-    queries = build_research_queries("Example Inc", "example.com", "recent product launches")
+    state = initial_state()
+    queries = build_research_queries(
+        state["company_name"], state["domain"], state["objective"], budget().max_queries
+    )
     provider = FakeProvider(fail_queries=set(queries))
     graph = build_research_graph(provider, budget())
 
-    result = graph.invoke(initial_state(), config={"recursion_limit": 8})
+    result = graph.invoke(state, config={"recursion_limit": 8})
 
     assert result["successful_queries"] == 0
     assert result["failed_queries"] == len(result["queries"])
