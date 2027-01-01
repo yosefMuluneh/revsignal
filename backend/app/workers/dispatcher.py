@@ -10,6 +10,7 @@ from sqlalchemy import or_, select
 from app.core.config import get_settings
 from app.db.models import ResearchJobOutbox, ResearchRun
 from app.db.session import SessionLocal
+from app.research.events import append_research_event
 from app.workers.jobs import execute_research_job, mark_research_job_failed
 from app.workers.queue import get_redis_connection, get_research_queue, research_retry_policy
 
@@ -51,6 +52,10 @@ def dispatch_pending_jobs(batch_size: int = 50) -> int:
                 outbox.dispatched_at = None
                 outbox.dispatch_generation += 1
                 outbox.last_dispatch_error = "Previous worker lease expired; recovery scheduled."
+                append_research_event(
+                    db, stale_run.id, "recovered", "Expired worker lease recovered; retry scheduled.",
+                    {"dispatch_generation": outbox.dispatch_generation},
+                )
                 logger.warning(
                     "Recovered expired research lease for run %s (generation %s)",
                     stale_run.id,
@@ -81,6 +86,10 @@ def dispatch_pending_jobs(batch_size: int = 50) -> int:
                         )
                     row.dispatched_at = datetime.now(UTC)
                     row.last_dispatch_error = None
+                    append_research_event(
+                        db, row.run_id, "dispatched", "Research job dispatched to the worker queue.",
+                        {"dispatch_generation": row.dispatch_generation},
+                    )
                     dispatched += 1
                 except RedisError as exc:
                     row.dispatch_attempts += 1
