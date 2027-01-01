@@ -1,25 +1,21 @@
 # Project Log and Decisions
 
-## 2026-12-31 — Durable research job foundation (M2)
+## 2027-01-01 — Recoverable durable research workers (M2 reliability correction)
 
-**Change:** Replaced synchronous HTTP research execution with HTTP 202 acceptance, PostgreSQL-backed transactional outbox records, Redis/RQ dispatch, and a separate worker entrypoint. The existing research service now supports execution of an already-persisted run. Added bounded RQ retries, duplicate-delivery gating, terminal failure recording, and local Redis Compose infrastructure.
+**Change:** Added bounded execution leases to research runs and stale-lease recovery to the outbox dispatcher. If a worker disappears without completing its job, the dispatcher transitions the expired run back to `retrying`, advances its dispatch generation, and publishes a fresh RQ job ID. Existing in-flight jobs receive a lease covering the configured RQ timeout plus a 60-second safety margin. Normal completion, retryable failure, and terminal failure clear the lease.
 
 **Reliability decisions:**
-- ResearchRun and ResearchJobOutbox are committed in one database transaction; the API never depends on Redis availability to accept a valid run.
-- A separate dispatcher polls pending outbox rows, locks rows with skip-locked semantics, and publishes stable `research-{run_id}` job IDs.
-- If Redis enqueue succeeds but the dispatcher transaction fails, the next cycle fetches the same retained RQ job instead of publishing another copy.
-- Worker execution claims pending/retrying rows using a conditional UPDATE. Failed attempts remain retrying until RQ exhausts its bounded retries; duplicate deliveries observing running or terminal states return without re-running research.
-- RQ retries unexpected worker exceptions twice with bounded intervals. The terminal callback stores a generic error rather than leaking provider responses or credentials.
-- Existing synchronous service entrypoint remains for deterministic service-level tests; the HTTP API uses only the asynchronous path.
+- PostgreSQL remains authoritative for run state and lease expiry; Redis job state is not used as the sole recovery signal.
+- RQ's configured job timeout bounds an individual execution. The database lease is longer than that timeout, so the dispatcher does not intentionally reclaim a healthy job while it is within its execution window.
+- Each recovery generation receives a distinct deterministic job ID. The existing outbox transaction still protects enqueue replay after a dispatcher crash.
+- Existing running rows receive a one-time 16-minute grace lease during migration before stale recovery is enabled.
+- The migration adds an index for efficient stale-running scans.
+- Added a regression test proving that an expired running lease is returned to retrying and dispatched under the next generation.
 
-**Operational commands:**
-- Start infrastructure: `docker compose up -d db redis`
-- Apply migration: `cd backend && uv run alembic upgrade head`
-- API: `uv run uvicorn app.main:app --reload`
-- Dispatcher: `uv run python -m app.workers.dispatcher`
-- Worker: `uv run python -m app.workers.worker`
+**Verification required:** Local backend lint, formatting, tests, PostgreSQL migration upgrade, and an actual worker-crash recovery smoke test remain required before merge.
 
-**Retry-state correction (2027-01-01):** Added the non-terminal `retrying` state. A failed worker attempt now persists `retrying` with no `completed_at`, allowing the next RQ delivery to claim the run. Only the RQ terminal failure callback changes an exhausted run to `failed`. Added service and worker regression tests for repeated attempts and terminal exhaustion. The migration extends the research-run status constraint.
+---
+
 
 ## 2026-12-31 — Research run discovery API
 
@@ -27,9 +23,14 @@
 
 **Reason:** The existing collection endpoint returns complete research-run detail records. That is useful for inspection but inefficient for a history view as evidence volume grows. A separate summary contract preserves compatibility while giving the product UI an efficient discovery surface.
 
-**Implementation decisions:** Keep detail endpoints, correlated count subqueries, deterministic ordering, and exact status filtering. Durable background execution is now implemented on the M2 branch.
+**Implementation decisions:**
+- Keep the existing collection and detail endpoints unchanged.
+- Use correlated count subqueries so the summary query does not eager-load evidence, sources, or signals.
+- Keep pagination deterministic using `started_at` and the run ID as a tie-breaker.
+- Validate status values against the persisted run lifecycle.
+- Preserve the existing synchronous execution model; durable background execution remains an M2 concern.
 
-**Verification:** PR #13 local backend checks passed (90 passed, 1 skipped); merge CI passed.
+**Verification:** Local backend checks passed: Ruff lint, Ruff formatting, and 90 pytest tests passed (1 skipped). GitHub Actions CI also passed for the PR head commit. The test run reported non-blocking dependency/deprecation warnings and existing SQLAlchemy relationship-overlap warnings.
 
 This is the durable record of project decisions and plan adjustments. Add newest entries at the top. Do not silently change the roadmap.
 
@@ -37,27 +38,66 @@ This is the durable record of project decisions and plan adjustments. Add newest
 
 **Change:** Selectively recovered the research engine and deterministic signal extractor on a new branch created from secure main. Added PostgreSQL migrations, source/evidence/signal persistence, research API endpoints, failure-state handling, and CI integration tests. Added dependency audits and a controlled history-rewrite script.
 
-**Implementation decisions:** Keep deterministic signal extraction as an explainable baseline; store exact evidence quotes and offsets; use PostgreSQL as system of record; bound provider HTTP calls and article retrieval; reject non-public article-fetch destinations and revalidate redirects; preserve concurrent source insert safety with nested transactions.
+**Implementation decisions:**
+- Keep the current research endpoint synchronous for this foundation milestone; durable queue/worker execution belongs to M2.
+- Preserve deterministic signal extraction as an explainable baseline; signals remain candidate events, not verified claims.
+- Store exact evidence quotes and offsets; prefer full article evidence over a duplicate search snippet.
+- Use PostgreSQL as the system of record and test migrations from an empty PostgreSQL 16 database.
+- Use nested transactions to tolerate concurrent insertion of the same canonical source URL.
+- Keep provider HTTP calls bounded and do not inherit arbitrary process proxy settings.
+- Reject non-public article-fetch destinations and revalidate redirects; deployment egress controls remain defense in depth.
+- Add database checks for run status, signal category/polarity, source authority, confidence range, and evidence offsets.
 
-**Security note:** Historical unsafe loader execution remains unproven. Inspected CI runs failed before reaching the remote payload execution path; local/deployment execution remains unknown. The original history backup remains available for audit.
+**Verification evidence:** Latest CI passed Ruff, Ruff formatting, fresh PostgreSQL 16 migrations, and 87 pytest tests (4 warnings). npm audit passed. pip-audit reported no known vulnerabilities after upgrading pytest to >=9.0.3,<10.0 to address PYSEC-2026-1845. The isolated history-rewrite fixture passed.
 
-**Decision:** Accepted. PR #12 was squash-merged after CI passed.
+**Security note:** The unsafe loader exists in commit `8a2e...` in main ancestry, but it is distinct from PR #7's recorded head/merge commit. The inspected main/PR8/PR9 CI runs failed backend lint before tests; their frontend builds failed at `atob()` before remote fetch/eval. No inspected CI run proves the remote payload executed. Local/deployment execution remains unknown. History rewriting, GitHub pull-ref cleanup, and historical secret review remain necessary.
+
+**Decision:** Accepted. PR #12 was squash-merged into main as commit `6aabf65311fe47ffe2e74ec6076995c162ff0385` after all CI checks passed. Local verification remains.
+
+This is the durable record of project decisions and plan adjustments. Add newest entries at the top. Do not silently change the roadmap.
 
 ## 2026-12-30 — Security baseline verified; flagship direction established
 
-**Change:** Established RevSignal as a modular-monolith market/revenue intelligence product with FastAPI, PostgreSQL, Redis-backed workers, bounded LangGraph orchestration, and a Next.js target frontend. Unsafe historical loader paths were removed from reachable main history and a narrow Gitleaks false-positive exception documented.
+**Change:** Confirmed PR #10 is merged into `main` and that the merge commit is the current `main` head. Latest GitHub Actions CI run on that commit passed. Established the product direction as a flagship hybrid market-intelligence and revenue-intelligence platform, with Next.js as the target frontend.
 
-**Security findings:** The historical loader was removed from the rewritten main history; GitHub-managed PR refs #8 and #9 remained and were escalated to GitHub Support. No inspected CI run proves the remote payload executed. Local/deployment execution and historical secret exposure remain unknown.
+**Reason:** The previous Vite placeholder and generic revenue-agent framing did not express the desired product experience or the depth of agent engineering. The historical research/signal branches also predate the security cleanup and must not be merged unchanged.
+
+**Decision:** Accepted.
+
+**Implementation direction:**
+- Product: Autonomous Market & Revenue Intelligence Platform.
+- Core principle: research first, verify evidence, reason over verified information, recommend actionable opportunities.
+- Backend: FastAPI modular monolith, PostgreSQL system of record, Redis-backed worker process, LangGraph bounded orchestration.
+- Frontend: Next.js App Router with a premium enterprise intelligence workstation.
+- Agent design: one inspectable graph with typed state, allowlisted tools, explicit budgets, checkpointing, and human review for external actions.
+- Observability/evaluation: OpenTelemetry, LangSmith, and a versioned evaluation suite.
+- Infrastructure: managed PostgreSQL/Redis and separate web/API/worker processes; no microservices or Kubernetes in the initial release.
+
+**Security findings:**
+- PR #10 merged as commit `d6648756de71b4dee57174923e0b9a15637b09e8`.
+- Main tree does not contain root `.env`, `frontend/init`, or `backend/app/utils/session.py`.
+- Current `.gitignore` ignores `.env` and `.env.*`, with `.env.example` explicitly allowed.
+- PR #8 and PR #9 were closed as superseded. Their useful research and signal code was selectively recovered on `feature/research-foundation-recovery`. The five stale branch refs were force-reset to secure `main`, so their branch trees no longer expose the unsafe loader. Their names have not been deleted; the connector currently provides no branch-delete operation. Their historical trees include the removed `backend/app/utils/session.py`; do not merge either branch wholesale.
+- Branch protection/rulesets are not configured.
+- The Git ancestry still contains the original unsafe loader code in commit `8a2e...`. This commit is distinct from PR #7's recorded clean head and merge commit. The inspected CI runs did not reach backend tests; frontend builds failed at `atob()` before the remote fetch/eval path. Remote payload execution is not established. Local/deployment execution and historical secret exposure remain unknown. Full history rewriting, all-object secret scanning, and credential review remain outstanding.
 
 ## 2026-12-17 — Project restart and governance
 
 **Change:** Start RevSignal as a clean implementation in `yosefMuluneh/revsignal`; do not restore old repository code.
 
+**Reason:** Previous repository was deleted after an issue. A clean baseline reduces the chance of carrying forward compromised, obsolete, or poorly understood code.
+
+**Decision:** Accepted.
+
 **Working agreement**
 - `main` remains the stable branch.
-- Work happens on one feature branch per stage or bounded slice.
+- Work happens on one feature branch per stage or clearly bounded slice.
 - Assistant implements and pushes; user pulls and verifies locally.
 - Merge only after user confirmation.
-- Keep project log and roadmap current.
+- Keep a GitHub issue for each meaningful unit of work.
+- Keep this log and `ROADMAP.md` current.
+- No deployment until the product has a verified release candidate.
 
-See [docs/ARCHITECTURE.md](ARCHITECTURE.md) for target architecture and decisions.
+## Architecture decisions
+
+See [docs/ARCHITECTURE.md](ARCHITECTURE.md) for the current target architecture and explicit decision table. Update this log whenever a decision changes or an implementation choice is finalized.
