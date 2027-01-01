@@ -67,5 +67,7 @@ def mark_research_job_failed(job, connection, exc_type, exc_value, traceback) ->
             run.error_message = "Research worker exhausted its retry attempts."
             run.completed_at = datetime.now(UTC)
             run.execution_lease_expires_at = None
-            append_research_event(db, run_id, "failed", "Research worker exhausted its retry attempts.")
+            append_research_event(
+                db, run_id, "failed", "Research worker exhausted its retry attempts."
+            )
             db.commit()
