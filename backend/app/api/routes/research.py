@@ -36,9 +36,7 @@ def to_response(run: ResearchRun) -> dict:
                 "snippet": link.snippet if link.snippet is not None else link.source.snippet,
                 "domain": link.source.domain,
                 "published_at": (
-                    link.published_at
-                    if link.published_at is not None
-                    else link.source.published_at
+                    link.published_at if link.published_at is not None else link.source.published_at
                 ),
                 "retrieved_at": link.retrieved_at,
                 "provider": link.provider or link.source.provider,

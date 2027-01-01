@@ -105,9 +105,7 @@ def test_research_run_summary_rejects_unknown_status(api_client: TestClient) -> 
 
 def test_research_run_summary_rejects_blank_company_filter(api_client: TestClient) -> None:
     assert (
-        api_client.get(
-            "/api/v1/research-runs/summary", params={"company_name": "  "}
-        ).status_code
+        api_client.get("/api/v1/research-runs/summary", params={"company_name": "  "}).status_code
         == 422
     )
 

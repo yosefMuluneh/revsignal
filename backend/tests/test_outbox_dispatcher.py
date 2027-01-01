@@ -45,9 +45,7 @@ def test_dispatcher_enqueues_stable_job_and_marks_outbox_dispatched(monkeypatch)
     monkeypatch.setattr(dispatcher, "SessionLocal", factory)
     monkeypatch.setattr(dispatcher, "get_redis_connection", FakeConnection)
     monkeypatch.setattr(dispatcher, "get_research_queue", lambda _: FakeQueue())
-    monkeypatch.setattr(
-        dispatcher, "Job", SimpleNamespace(fetch=fetch_existing_job)
-    )
+    monkeypatch.setattr(dispatcher, "Job", SimpleNamespace(fetch=fetch_existing_job))
 
     assert dispatcher.dispatch_pending_jobs() == 1
     assert f"research-{run_id}" in jobs
