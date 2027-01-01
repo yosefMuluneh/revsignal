@@ -250,8 +250,15 @@ def execute_research_for_run(
         run.completed_at = None if run.status == "retrying" else datetime.now(UTC)
         run.execution_lease_expires_at = None
         append_research_event(
-            db, run.id, run.status, f"Research run {run.status.replace('_', ' ')}.",
-            {"source_count": len(run.sources), "evidence_count": len(run.evidence), "signal_count": len(run.signals)},
+            db,
+            run.id,
+            run.status,
+            f"Research run {run.status.replace('_', ' ')}.",
+            {
+                "source_count": len(run.sources),
+                "evidence_count": len(run.evidence),
+                "signal_count": len(run.signals),
+            },
         )
         db.commit()
     except SearchProviderError as exc:
@@ -263,7 +270,9 @@ def execute_research_for_run(
         )
         run.completed_at = None if retryable else datetime.now(UTC)
         run.execution_lease_expires_at = None
-        append_research_event(db, run.id, run.status, run.error_message or "Research attempt failed.")
+        append_research_event(
+            db, run.id, run.status, run.error_message or "Research attempt failed."
+        )
         db.commit()
     except Exception:
         db.rollback()
@@ -276,7 +285,9 @@ def execute_research_for_run(
         )
         run.completed_at = None if retryable else datetime.now(UTC)
         run.execution_lease_expires_at = None
-        append_research_event(db, run.id, run.status, run.error_message or "Research attempt failed.")
+        append_research_event(
+            db, run.id, run.status, run.error_message or "Research attempt failed."
+        )
         db.commit()
         raise
     return _load_run(db, run_id)
