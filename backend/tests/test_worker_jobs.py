@@ -94,7 +94,11 @@ def test_worker_can_claim_a_run_after_its_execution_lease_expires(monkeypatch) -
         assert retryable is True
         current = db.get(ResearchRun, run_id)
         assert current.status == "running"
-        assert current.execution_lease_expires_at > datetime.now(UTC)
+        lease = current.execution_lease_expires_at
+        assert lease is not None
+        if lease.tzinfo is None:
+            lease = lease.replace(tzinfo=UTC)
+        assert lease > datetime.now(UTC)
         current.status = "completed"
         current.completed_at = datetime.now(UTC)
         current.execution_lease_expires_at = None
