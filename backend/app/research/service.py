@@ -16,8 +16,8 @@ from app.db.models import (
 from app.research.article_fetcher import ArticleFetchResult, fetch_article
 from app.research.events import append_research_event
 from app.research.normalization import canonicalize_url, extract_domain
+from app.research.graph import ResearchExecutionBudget, ResearchGraphEvent, build_research_graph
 from app.research.providers import SearchProvider, SearchProviderError
-from app.research.graph import ResearchExecutionBudget, build_research_graph
 from app.research.ranking import score_search_result
 from app.research.schemas import ResearchRequest, SourceResult
 from app.research.signal_extractor import classify_source_authority, extract_signals
@@ -103,7 +103,7 @@ def execute_research_for_run(
     if run.status != "running":
         raise RuntimeError(f"Research run must be claimed before execution (status={run.status}).")
 
-    graph_events: list[dict] = []
+    graph_events: list[ResearchGraphEvent] = []
     try:
         budget = ResearchExecutionBudget(
             max_queries=settings.research_max_queries,
