@@ -78,8 +78,8 @@ def validate_research_plan(queries: list[str], budget: ResearchExecutionBudget) 
         candidate = " ".join(query.split())
         if not candidate:
             raise ResearchPlanError("Research plan contains a blank query.")
-        if len(candidate) > 2000:
-            raise ResearchPlanError("Research plan contains a query longer than 2000 characters.")
+        if len(candidate) > 3000:
+            raise ResearchPlanError("Research plan contains a query longer than 3000 characters.")
         identity = candidate.casefold()
         if identity in seen:
             raise ResearchPlanError("Research plan contains duplicate queries.")
