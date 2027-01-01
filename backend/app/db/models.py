@@ -226,4 +226,4 @@ class SignalRecord(Base):
 
     run: Mapped[ResearchRun] = relationship(back_populates="signals")
     source: Mapped[Source] = relationship(back_populates="signals")
-    evidence: Mapped[EvidenceRecord] = relationship()
+    evidence: Mapped[EvidenceRecord] = relationship(overlaps="run,signals,source")
