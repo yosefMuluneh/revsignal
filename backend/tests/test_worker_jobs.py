@@ -34,6 +34,7 @@ def test_worker_retries_keep_run_non_terminal_until_exhausted(monkeypatch) -> No
         current.status = "retrying"
         current.error_message = "Research attempt failed; retry scheduled."
         current.completed_at = None
+        current.execution_lease_expires_at = None
         db.commit()
         return SimpleNamespace(status="retrying")
 
